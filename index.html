@@ -4,17 +4,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Beast AI</title>
-    
+
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Beast AI">
     <meta name="theme-color" content="#09090b" id="theme-color-meta">
-    
+
     <link rel="icon" href="/beast_ai.png" type="image/png">
     <link rel="apple-touch-icon" href="/beast_ai.png">
     <link rel="manifest" href="/manifest.json">
-    
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap">
+    <script>
+        /* Show the welcome page only for logged-out visitors (no saved auth, not returning from an email sign-in link). */
+        (function () {
+            try {
+                var a = JSON.parse(localStorage.getItem('beast-auth') || 'null');
+                var link = /[?&](?:mode=signIn|oobCode)=/i.test(location.search);
+                if (!a && !link) document.documentElement.classList.add('show-landing');
+            } catch (e) { document.documentElement.classList.add('show-landing'); }
+        })();
+    </script>
     <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
     <script>
         tailwind.config = { darkMode: 'class', theme: { extend: {} } }
@@ -22,273 +35,1011 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
-    
+
     <style>
-        @import url('https://fonts.cdnfonts.com/css/metropolis-2');
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@900&display=swap');
-        
-        html, body { height: 100%; height: 100dvh; width: 100vw; overflow: hidden; overscroll-behavior: none; position: fixed; margin: 0; padding: 0; background-color: transparent; font-family: 'Metropolis', sans-serif; font-weight: 500; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-user-select: none; user-select: none; }
+        @import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Playfair+Display:wght@900&display=swap');
+
+        :root {
+            --bg: #f6f6f4; --surface: #ffffff; --surface-2: #f0f0ed; --line: rgba(9,9,11,.09); --line-strong: rgba(9,9,11,.16);
+            --text: #0c0c0e; --muted: #6b6b73; --accent: #4f5bd5; --accent-soft: rgba(79,91,213,.10);
+            --shadow-float: 0 1px 0 rgba(255,255,255,.8) inset, 0 12px 40px -12px rgba(9,9,11,.18), 0 2px 8px rgba(9,9,11,.05);
+            --ease: cubic-bezier(.22,1,.36,1);
+        }
+        body.dark {
+            --bg: #09090b; --surface: #131315; --surface-2: #1b1b1e; --line: rgba(255,255,255,.07); --line-strong: rgba(255,255,255,.13);
+            --text: #f4f4f5; --muted: #8e8e97; --accent: #8b95ff; --accent-soft: rgba(139,149,255,.12);
+            --shadow-float: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 48px -12px rgba(0,0,0,.7), 0 2px 8px rgba(0,0,0,.4);
+        }
+
+        html, body { height: 100%; height: 100dvh; width: 100vw; overflow: hidden; overscroll-behavior: none; position: fixed; margin: 0; padding: 0; background-color: var(--bg); color: var(--text); font-family: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; font-weight: 400; letter-spacing: -0.011em; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-user-select: none; user-select: none; text-rendering: optimizeLegibility; }
         .font-beast-logo { font-family: 'Playfair Display', serif; }
-        @keyframes aurora { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-        #bg-light-aurora { position: fixed; inset: 0; z-index: -2; background: linear-gradient(-45deg, #e8f0fe, #fce4ec, #e0f2fe, #fef3c7, #d1fae5); background-size: 300% 300%; animation: aurora 15s ease infinite; transition: opacity 0.8s ease-in-out; opacity: 1; }
-        #aurora-container { position: fixed; inset: 0; z-index: -1; background-color: #09090b; opacity: 0; transition: opacity 0.8s ease-in-out; pointer-events: none; }
+        button, input, textarea, select { font-family: inherit; }
+        ::selection { background: var(--accent-soft); }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        button:focus:not(:focus-visible) { outline: none; }
+
+        /* Backgrounds: calm, almost flat. Aurora kept but dimmed so text stays the hero. */
+        #bg-light-aurora { position: fixed; inset: 0; z-index: -2; background: radial-gradient(1000px 500px at 50% -10%, rgba(79,91,213,.07), transparent 60%), var(--bg); transition: opacity .8s ease-in-out; opacity: 1; animation: none; }
+        #aurora-container { position: fixed; inset: 0; z-index: -1; background-color: #09090b; opacity: 0; transition: opacity .8s ease-in-out; pointer-events: none; }
         body.dark #bg-light-aurora { opacity: 0; }
-        body.dark #aurora-container { opacity: 1; }
-        .pb-safe { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
-        .pt-safe { padding-top: max(12px, env(safe-area-inset-top)); }
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,0.2); border-radius: 4px; }
-        body.dark .custom-scrollbar::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,0.2); }
-        /* Message box: never show a scrollbar (fixes the thin grey line on phones) */
-        #user-input { scrollbar-width: none; -ms-overflow-style: none; }
+        body.dark #aurora-container { opacity: .42; -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 70%); mask-image: linear-gradient(to bottom, #000 0%, transparent 70%); }
+
+        .pb-safe { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+        .pt-safe { padding-top: max(10px, env(safe-area-inset-top)); }
+
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background-color: var(--line-strong); border-radius: 6px; }
+        #user-input { scrollbar-width: none; -ms-overflow-style: none; font-size: 16px; }
         #user-input::-webkit-scrollbar { display: none; width: 0; height: 0; }
         .sidebar-scroll::-webkit-scrollbar { display: none; }
         .sidebar-scroll { -ms-overflow-style: none; scrollbar-width: none; overflow-x: auto; }
-        
-        .jumping-dots span { display: inline-block; width: 8px; height: 8px; background-color: currentColor; border-radius: 50%; margin: 0 2px; animation: jump 1.2s infinite ease-in-out both; }
+
+        .jumping-dots span { display: inline-block; width: 6px; height: 6px; background-color: currentColor; border-radius: 50%; margin: 0 2px; animation: jump 1.2s infinite ease-in-out both; }
         .jumping-dots span:nth-child(1) { animation-delay: -0.32s; }
         .jumping-dots span:nth-child(2) { animation-delay: -0.16s; }
-        @keyframes jump { 0%, 80%, 100% { transform: scale(0); opacity: 0.3; } 40% { transform: scale(1); opacity: 1; } }
-        
-        /* 🚀 NEW ANIMATIONS */
-        @keyframes slideFadeUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-msg { animation: slideFadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-        
-        @keyframes textReveal {
-            from { opacity: 0; filter: blur(4px); }
-            to { opacity: 1; filter: blur(0); }
-        }
-        .text-reveal { animation: textReveal 0.5s ease-out forwards; }
-        
-        .prose, .prose p, .prose li, .prose span, .prose a { font-weight: 500 !important; -webkit-user-select: text; user-select: text; }
-        .prose strong, .prose b { font-weight: 800 !important; color: inherit; }
-        .prose em, .prose i { font-style: normal !important; font-weight: 800 !important; color: inherit; }
-        .prose p { margin-top: 0.4em; margin-bottom: 0.4em; }
-        .prose ul > li::marker { color: #6b7280; font-size: 1.2em; }
-        body.dark .prose ul > li::marker { color: #a1a1aa !important; }
-        
-        .desktop-sidebar { width: 68px; overflow-x: hidden; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes jump { 0%, 80%, 100% { transform: scale(0); opacity: .3; } 40% { transform: scale(1); opacity: 1; } }
+
+        @keyframes slideFadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-msg { animation: slideFadeUp .5s var(--ease) forwards; }
+        @keyframes textReveal { from { opacity: 0; filter: blur(4px); } to { opacity: 1; filter: blur(0); } }
+        .text-reveal { animation: textReveal .5s ease-out forwards; }
+        @keyframes heroIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+        #welcome-box > * { animation: heroIn .8s var(--ease) both; }
+        #welcome-box > *:nth-child(2) { animation-delay: .08s; }
+        #welcome-box > *:nth-child(3) { animation-delay: .16s; }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+        /* ---------- Chat messages ---------- */
+        #chat-box { max-width: 100%; }
+        #chat-box .animate-pulse { animation: none; }
+        /* user bubble */
+        #chat-box .rounded-\[1\.5rem\] { background: var(--surface-2) !important; color: var(--text) !important; border: 1px solid var(--line) !important; border-radius: 20px !important; border-top-right-radius: 6px !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 11px 16px !important; font-size: 15px; line-height: 1.55; max-width: min(82%, 560px) !important; -webkit-user-select: text; user-select: text; }
+        #chat-box .rounded-\[1\.5rem\] .font-medium { font-weight: 400; }
+        /* assistant header */
+        #chat-box img.rounded-full { width: 26px !important; height: 26px !important; box-shadow: 0 0 0 1px var(--line-strong) !important; }
+        #chat-box span.uppercase { text-transform: none !important; letter-spacing: -0.005em !important; font-size: 13px !important; font-weight: 600 !important; color: var(--text) !important; filter: none !important; }
+        #chat-box .gap-3.mb-2 { gap: 10px; margin-bottom: 6px; }
+        #chat-box .pl-\[2\.7rem\] { padding-left: 36px !important; }
+        #chat-box .max-w-\[90\%\] { max-width: 100% !important; }
+        #chat-box [id^="loader-"] { padding-left: 36px !important; }
+
+        /* prose */
+        .prose, .prose p, .prose li, .prose span, .prose a { font-weight: 400 !important; -webkit-user-select: text; user-select: text; }
+        .prose { color: var(--text) !important; font-size: 15.5px; line-height: 1.7; --tw-prose-body: var(--text); --tw-prose-headings: var(--text); --tw-prose-bold: var(--text); --tw-prose-links: var(--accent); --tw-prose-bullets: var(--muted); --tw-prose-counters: var(--muted); --tw-prose-quotes: var(--text); --tw-prose-hr: var(--line); --tw-prose-invert-body: var(--text); --tw-prose-invert-headings: var(--text); --tw-prose-invert-bold: var(--text); --tw-prose-invert-links: var(--accent); --tw-prose-invert-bullets: var(--muted); --tw-prose-invert-counters: var(--muted); --tw-prose-invert-quotes: var(--text); --tw-prose-invert-hr: var(--line); }
+        .prose strong, .prose b { font-weight: 650 !important; color: inherit; }
+        .prose em, .prose i { font-style: italic !important; font-weight: 400 !important; }
+        .prose p { margin-top: .55em; margin-bottom: .55em; }
+        .prose h1, .prose h2, .prose h3 { font-weight: 650; letter-spacing: -0.02em; margin-top: 1.4em; margin-bottom: .5em; }
+        .prose a { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; transition: text-decoration-color .2s; }
+        .prose a:hover { text-decoration-color: currentColor; }
+        .prose ul > li::marker, body.dark .prose ul > li::marker { color: var(--muted) !important; }
+        .prose :not(pre) > code { font-family: 'Geist Mono', ui-monospace, monospace; font-size: .86em; background: var(--surface-2); border: 1px solid var(--line); padding: .12em .42em; border-radius: 7px; font-weight: 500; }
+        .prose :not(pre) > code::before, .prose :not(pre) > code::after { content: none; }
+        .prose pre { font-family: 'Geist Mono', ui-monospace, monospace; background: var(--surface) !important; color: var(--text) !important; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; font-size: 13px; line-height: 1.65; overflow-x: auto; box-shadow: none; }
+        body.dark .prose pre { background: #0f0f11 !important; }
+        .prose pre code { background: transparent; border: 0; padding: 0; font-size: inherit; color: inherit; }
+        .prose blockquote { border-left: 2px solid var(--line-strong); color: var(--muted); font-style: normal; padding-left: 1em; }
+        .prose table { font-size: 14px; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: block; overflow-x: auto; }
+        .prose th, .prose td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+        .prose th { background: var(--surface-2); font-weight: 600; text-align: left; }
+        .prose img, #chat-box video { border-radius: 16px; border: 1px solid var(--line); box-shadow: none; max-width: 100%; }
+        .generated-image-download { border-radius: 12px !important; font-weight: 600 !important; }
+
+        /* ---------- Sidebar ---------- */
+        .desktop-sidebar { width: 68px; overflow-x: hidden; transition: width .35s var(--ease); background: var(--surface) !important; border-right: 1px solid var(--line) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
         .desktop-sidebar:hover:not(.locked) { width: 16rem; }
         .desktop-sidebar.locked { width: 16rem; }
-        .sidebar-btn { display: flex; align-items: center; height: 44px; width: 100%; border-radius: 9999px; overflow: hidden; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s; cursor: pointer; }
+        body.dark .desktop-sidebar { background: #0c0c0e !important; }
+        .sidebar-btn { display: flex; align-items: center; height: 44px; width: 100%; border-radius: 12px; overflow: hidden; transition: width .35s var(--ease), background-color .2s; cursor: pointer; }
         .desktop-sidebar .sidebar-btn { width: 44px; }
         .desktop-sidebar:hover:not(.locked) .sidebar-btn, .desktop-sidebar.locked .sidebar-btn { width: 100%; }
         .sidebar-icon { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .desktop-sidebar .nav-text { opacity: 0; transition: opacity 0.2s ease; white-space: nowrap; }
-        .desktop-sidebar:hover:not(.locked) .nav-text, .desktop-sidebar.locked .nav-text { opacity: 1; transition-delay: 0.1s; }
-        
-        /* COMPOSER ALIGNMENT
-           Center the composer within the same workspace as the greeting.
-           The desktop workspace starts after the 68px collapsed sidebar and
-           after the 256px locked/open sidebar. On mobile the sidebar overlays
-           the page, so the composer remains centered in the viewport. */
-        .main-content-shift { margin-left: 0; transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-        .pill-wrapper {
-            left: 50% !important;
-            right: auto !important;
-            width: 100vw;
-            transform: translateX(-50%);
-            transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
+        .sidebar-icon svg, #mobile-sidebar svg { width: 18px; height: 18px; stroke-width: 1.75; }
+        .desktop-sidebar .nav-text { opacity: 0; transition: opacity .2s ease; white-space: nowrap; }
+        .desktop-sidebar:hover:not(.locked) .nav-text, .desktop-sidebar.locked .nav-text { opacity: 1; transition-delay: .1s; }
+        #mobile-sidebar { background: var(--surface) !important; -webkit-backdrop-filter: none; backdrop-filter: none; border-right: 1px solid var(--line) !important; box-shadow: 24px 0 60px -20px rgba(0,0,0,.35); }
+        body.dark #mobile-sidebar { background: #0c0c0e !important; }
+        #mobile-sidebar nav .sidebar-btn { width: 100%; }
+        #mobile-sidebar button, #mobile-sidebar .sidebar-btn { min-height: 44px; border-radius: 12px !important; }
+        aside .text-\[11px\] { letter-spacing: .08em !important; font-weight: 600 !important; color: var(--muted) !important; }
+        aside .sidebar-btn.bg-black\/5 { background: var(--surface-2) !important; }
+
+        /* ---------- Composer ---------- */
+        .main-content-shift { margin-left: 0; transition: margin-left .35s var(--ease); }
+        .pill-wrapper { left: 50% !important; right: auto !important; width: 100vw; transform: translateX(-50%); transition: left .35s var(--ease); background: linear-gradient(to top, var(--bg) 35%, transparent); }
+        body.dark .pill-wrapper { background: linear-gradient(to top, rgba(9,9,11,.92) 30%, transparent); }
         @media (min-width: 1024px) {
             .main-content-shift { margin-left: 68px; }
             .main-content-shift.locked { margin-left: 16rem; }
-            /* Center of the remaining workspace: viewport center + half sidebar width. */
             .pill-wrapper { left: calc(50% + 34px) !important; }
             .pill-wrapper.locked { left: calc(50% + 128px) !important; }
         }
+        #composer { background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow-float); border-radius: 26px; transition: border-color .25s, box-shadow .25s; }
+        #composer:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: var(--shadow-float), 0 0 0 4px var(--accent-soft); }
+        body.dark #composer { background: rgba(22,22,25,.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+        #user-input { color: var(--text); caret-color: var(--accent); }
+        #user-input::placeholder { color: var(--muted); }
+        #send-btn { background: var(--text) !important; color: var(--bg) !important; border-radius: 14px !important; box-shadow: none !important; }
+        #send-btn:not(:disabled):hover { transform: scale(1.05); }
+        #send-btn.flex { display: flex; }
+        #speed-dropdown-btn { background: var(--surface-2) !important; border: 1px solid var(--line); border-radius: 12px !important; height: 36px; }
+        #attach-dropdown-btn, #mic-btn { border-radius: 12px; width: 40px; height: 40px; }
+        #attach-dropdown-btn:hover, #mic-btn:hover { background: var(--surface-2); }
+        #attach-dropdown-menu, #speed-dropdown-menu { background: var(--surface) !important; border: 1px solid var(--line-strong) !important; border-radius: 16px !important; box-shadow: 0 24px 60px -16px rgba(0,0,0,.35) !important; }
+        body.dark #attach-dropdown-menu, body.dark #speed-dropdown-menu { background: #17171a !important; }
+        #attach-dropdown-menu button { border-radius: 10px !important; }
+        #attachment-preview { margin-left: 8px; }
+
+        /* ---------- Welcome ---------- */
+        #greeting-text { font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; filter: none !important; color: var(--text); font-size: clamp(2rem, 6vw, 3rem); }
+        #welcome-box > img { animation: none; box-shadow: 0 0 0 1px var(--line-strong), 0 12px 32px -8px rgba(0,0,0,.3) !important; }
+        .suggest-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font-size: 13.5px; font-weight: 500; cursor: pointer; transition: background .2s, border-color .2s, transform .2s var(--ease); }
+        .suggest-chip:hover { background: var(--surface-2); transform: translateY(-1px); }
+        .suggest-chip svg { width: 15px; height: 15px; color: var(--muted); stroke-width: 1.75; }
+
+        /* ---------- Modals / auth ---------- */
+        #auth-gate { background: color-mix(in srgb, var(--bg) 82%, transparent) !important; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+        #auth-gate > div, #name-modal > div, #settings-modal > div { background: var(--surface) !important; border: 1px solid var(--line-strong) !important; border-radius: 24px !important; box-shadow: 0 40px 100px -24px rgba(0,0,0,.45) !important; }
+        #auth-gate h2, #name-modal h3, #settings-modal h3 { letter-spacing: -0.03em; font-weight: 600 !important; }
+        #auth-gate button, #name-modal button, #settings-modal button { min-height: 44px; }
+        #auth-gate input, #name-modal input, #settings-modal input { background: var(--surface-2) !important; border: 1px solid var(--line) !important; border-radius: 12px !important; font-size: 16px; }
+        #auth-gate input:focus, #name-modal input:focus, #settings-modal input:focus { box-shadow: 0 0 0 3px var(--accent-soft) !important; border-color: var(--accent) !important; }
+        #auth-gate .rounded-xl, #name-modal .rounded-xl, #settings-modal .rounded-xl { border-radius: 12px !important; }
+        #auth-gate .font-bold, #name-modal .font-bold, #settings-modal .font-bold { font-weight: 600; }
+
+        header h1 { letter-spacing: .14em !important; font-size: 15px !important; }
+        @media (max-width: 640px) {
+            #chat-box .rounded-\[1\.5rem\] { max-width: 88% !important; }
+            #chat-box .pl-\[2\.7rem\], #chat-box [id^="loader-"] { padding-left: 0 !important; }
+            .prose { font-size: 15px; }
+        }
+
+        /* =====================================================================
+           WELCOME PAGE  (#landing)  — liquid glass, scroll-linked motion
+           ===================================================================== */
+        #landing { --e: cubic-bezier(.16,1,.3,1); --mut: rgba(226,232,255,.64); --line: rgba(255,255,255,.12); display: none; position: fixed; inset: 0; z-index: 210; overflow-y: auto; overflow-x: hidden; background: #040406; color: #f4f6ff; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; letter-spacing: -.011em; -webkit-user-select: text; user-select: text; overscroll-behavior: contain; scrollbar-width: none; -webkit-font-smoothing: antialiased; }
+        #landing::-webkit-scrollbar { display: none; }
+        html.show-landing #landing { display: block; }
+        #landing *, #landing *::before, #landing *::after { box-sizing: border-box; }
+        :where(#landing button) { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+        :where(#landing a) { color: inherit; text-decoration: none; }
+        :where(#landing h1, #landing h2, #landing h3, #landing p) { margin: 0; }
+        #landing svg.lucide, #landing [data-lucide] { stroke-width: 1.6; }
+        .lp-wrap { width: min(1180px, 100% - 32px); margin: 0 auto; position: relative; }
+        #landing { overflow-x: clip; }
+        .lp-hero, .lp-sec { overflow-x: clip; }
+        .lp-serif { font-family: 'Instrument Serif', 'Times New Roman', serif; font-style: italic; font-weight: 400; letter-spacing: -.02em; }
+        .lp-mut { color: var(--mut); }
+
+        /* ---- ambient background ---- */
+        .lp-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+        .lp-orb-wrap { position: absolute; will-change: transform; transform: translate3d(0, calc(var(--py, 0px) * -1), 0); }
+        .lp-orb { width: 100%; height: 100%; border-radius: 42% 58% 61% 39% / 45% 38% 62% 55%; filter: blur(64px); opacity: .6; mix-blend-mode: screen; animation: lpMorph 22s ease-in-out infinite alternate; }
+        @keyframes lpMorph { 0% { border-radius: 42% 58% 61% 39% / 45% 38% 62% 55%; transform: translate3d(0,0,0) rotate(0deg) scale(1); } 50% { border-radius: 63% 37% 41% 59% / 55% 62% 38% 45%; transform: translate3d(5vw,-4vh,0) rotate(90deg) scale(1.12); } 100% { border-radius: 38% 62% 52% 48% / 60% 40% 60% 40%; transform: translate3d(-4vw,5vh,0) rotate(180deg) scale(.94); } }
+        .lp-o1 { width: 62vmax; height: 62vmax; left: -22vmax; top: -26vmax; } .lp-o1 .lp-orb { background: radial-gradient(circle at 35% 35%, #3b82f6, #1d4ed8 60%, transparent 72%); }
+        .lp-o2 { width: 54vmax; height: 54vmax; right: -20vmax; top: 6vmax; } .lp-o2 .lp-orb { background: radial-gradient(circle at 60% 40%, #22d3ee, #0891b2 58%, transparent 72%); animation-duration: 28s; animation-delay: -6s; opacity: .5; }
+        .lp-o3 { width: 48vmax; height: 48vmax; left: 8vmax; bottom: -26vmax; } .lp-o3 .lp-orb { background: radial-gradient(circle at 50% 50%, #8b5cf6, #4c1d95 60%, transparent 72%); animation-duration: 34s; animation-delay: -12s; opacity: .45; }
+        .lp-o4 { width: 26vmax; height: 26vmax; right: 12vmax; bottom: -4vmax; } .lp-o4 .lp-orb { background: radial-gradient(circle, #fbbf77, #f97316 55%, transparent 72%); animation-duration: 18s; opacity: .26; }
+        .lp-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 64px 64px; -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, #000 20%, transparent 75%); }
+        .lp-grain { position: absolute; inset: -50%; opacity: .07; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); animation: lpGrain 1.2s steps(6) infinite; }
+        @keyframes lpGrain { 0% { transform: translate(0,0); } 20% { transform: translate(-3%,2%); } 40% { transform: translate(2%,-3%); } 60% { transform: translate(-2%,-1%); } 80% { transform: translate(3%,3%); } 100% { transform: translate(0,0); } }
+        .lp-progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 30; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, #7aa2ff, #5eead4, #fbbf77); box-shadow: 0 0 14px rgba(122,162,255,.8); }
+
+        /* ---- liquid glass ---- */
+        .lp-glass { --r: 28px; position: relative; isolation: isolate; border-radius: var(--r); background: linear-gradient(140deg, rgba(255,255,255,.15), rgba(255,255,255,.04) 45%, rgba(255,255,255,.08)); -webkit-backdrop-filter: blur(22px) saturate(1.9) brightness(1.08); backdrop-filter: blur(22px) saturate(1.9) brightness(1.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.42), inset 0 -1px 0 rgba(255,255,255,.06), inset 1px 0 0 rgba(255,255,255,.12), inset 0 0 30px rgba(255,255,255,.05), 0 34px 70px -30px rgba(0,0,0,.85); }
+        .lp-glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: linear-gradient(150deg, rgba(255,255,255,.6), rgba(255,255,255,.06) 34%, rgba(255,255,255,.02) 62%, rgba(255,255,255,.32)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; z-index: 2; }
+        .lp-glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,.2), transparent 62%); mix-blend-mode: overlay; opacity: 0; transition: opacity .45s; pointer-events: none; z-index: 1; }
+        .lp-glass:hover::after { opacity: 1; }
+        #landing.lp-refract .lp-lens { -webkit-backdrop-filter: blur(3px) url(#lp-refract) saturate(1.8) brightness(1.12); backdrop-filter: blur(3px) url(#lp-refract) saturate(1.8) brightness(1.12); }
+        .lp-chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; background: rgba(255,255,255,.07); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(255,255,255,.08); color: #eef1ff; white-space: nowrap; }
+        .lp-chip svg { width: 15px; height: 15px; }
+        .lp-dot { width: 7px; height: 7px; border-radius: 50%; background: #5eead4; box-shadow: 0 0 0 0 rgba(94,234,212,.7); animation: lpPing 2s infinite; }
+        @keyframes lpPing { 70% { box-shadow: 0 0 0 9px rgba(94,234,212,0); } 100% { box-shadow: 0 0 0 0 rgba(94,234,212,0); } }
+        .lp-ico { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(145deg, rgba(255,255,255,.2), rgba(255,255,255,.04)); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 0 0 1px rgba(255,255,255,.08), 0 10px 24px -10px rgba(0,0,0,.7); }
+        .lp-ico svg { width: 21px; height: 21px; }
+
+        /* ---- buttons ---- */
+        .lp-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 26px; border-radius: 999px; font-size: 15.5px; font-weight: 600; letter-spacing: -.01em; transition: transform .5s var(--e), box-shadow .4s, background .3s; will-change: transform; }
+        .lp-btn svg { width: 18px; height: 18px; transition: transform .4s var(--e); }
+        .lp-btn:hover svg.lp-arr { transform: translateX(4px); }
+        .lp-btn--primary { color: #07070a; background: linear-gradient(180deg, #ffffff, #dfe6ff); box-shadow: inset 0 -2px 6px rgba(80,100,200,.25), 0 0 0 1px rgba(255,255,255,.6), 0 14px 40px -8px rgba(122,162,255,.65), 0 0 60px -10px rgba(94,234,212,.5); }
+        .lp-btn--primary:hover { box-shadow: inset 0 -2px 6px rgba(80,100,200,.25), 0 0 0 1px #fff, 0 18px 50px -6px rgba(122,162,255,.85), 0 0 80px -8px rgba(94,234,212,.7); }
+        .lp-btn--ghost { color: #f4f6ff; background: rgba(255,255,255,.08); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 0 0 1px rgba(255,255,255,.1); }
+        .lp-btn--ghost:hover { background: rgba(255,255,255,.15); }
+        .lp-btn:active { transform: scale(.97) !important; }
+        #landing :focus-visible { outline: 2px solid #9db6ff; outline-offset: 3px; border-radius: 12px; }
+
+        /* ---- nav ---- */
+        .lp-nav { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%; z-index: 40; width: min(940px, calc(100% - 24px)); transform: translateX(-50%); --r: 999px; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 18px; transition: width .7s var(--e), padding .5s var(--e); }
+        .lp-nav.compact { width: min(720px, calc(100% - 24px)); }
+        .lp-nav button, .lp-nav a { white-space: nowrap; }
+        .lp-logo { display: flex; align-items: center; gap: 10px; font-family: 'Playfair Display', serif; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; font-size: 14px; }
+        .lp-logo img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+        .lp-links { display: flex; gap: 2px; margin: 0 auto; }
+        .lp-links button { padding: 9px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--mut); transition: color .25s, background .25s; }
+        .lp-links button:hover { color: #fff; background: rgba(255,255,255,.1); }
+        .lp-nav .lp-btn { min-height: 42px; padding: 0 20px; font-size: 14px; }
+        .lp-nav .lp-spacer { flex: 1; display: none; }
+        @media (max-width: 760px) { .lp-links { display: none; } .lp-nav .lp-spacer { display: block; } .lp-nav .lp-signin { display: none; } }
+
+        /* ---- hero ---- */
+        .lp-hero { position: relative; z-index: 2; padding: clamp(120px, 18vh, 190px) 0 0; text-align: center; }
+        .lp-hero-text { will-change: transform, opacity, filter; transform-origin: 50% 100%; }
+        .lp-h1 { font-size: clamp(3rem, 10.4vw, 8.6rem); line-height: .93; letter-spacing: -.06em; font-weight: 600; margin-top: 26px; color: #fff; }
+        .lp-h1 .w.k { background: linear-gradient(180deg, #fff 35%, #a9b8ff 110%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .06em; }
+        .lp-h1 .lp-serif { letter-spacing: -.035em; padding-right: .06em; background: linear-gradient(100deg, #9db6ff, #5eead4 45%, #fbbf77 90%); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: lpSheen 7s ease-in-out infinite alternate; }
+        @keyframes lpSheen { to { background-position: 100% 0; } }
+        .lp-h1 .w { display: inline-block; opacity: 0; animation: lpWord 1.1s var(--e) forwards; animation-delay: calc(var(--i) * 110ms + 150ms); }
+        @keyframes lpWord { from { opacity: 0; transform: translateY(.55em) scale(.96); filter: blur(16px); } to { opacity: 1; transform: none; filter: blur(0); } }
+        .lp-sub { max-width: 640px; margin: 28px auto 0; font-size: clamp(1.02rem, 2.1vw, 1.28rem); line-height: 1.55; color: var(--mut); }
+        .lp-cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 38px; }
+        .lp-fade { opacity: 0; animation: lpFade 1s var(--e) forwards; animation-delay: calc(var(--d, 0) * 1ms); }
+        @keyframes lpFade { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+
+        .lp-mock-zone { position: relative; margin: clamp(56px, 9vw, 110px) auto 0; width: min(900px, 100%); perspective: 1800px; }
+        .lp-mock { --r: 30px; will-change: transform; transform: perspective(1800px) rotateX(14deg) scale(.94); transform-origin: 50% 0; text-align: left; overflow: hidden; }
+        .lp-mock-bar { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.08); position: relative; z-index: 3; }
+        .lp-mock-bar i { width: 11px; height: 11px; border-radius: 50%; background: rgba(255,255,255,.2); }
+        .lp-mock-bar span { margin-left: 10px; font-size: 12.5px; color: var(--mut); font-weight: 500; }
+        .lp-mock-body { position: relative; z-index: 3; padding: clamp(16px, 3vw, 30px); min-height: clamp(250px, 38vw, 340px); display: flex; flex-direction: column; gap: 16px; }
+        .lp-bub-u { align-self: flex-end; max-width: 82%; padding: 11px 16px; border-radius: 20px 20px 6px 20px; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); font-size: 15px; line-height: 1.5; }
+        .lp-bub-a { display: flex; gap: 12px; align-items: flex-start; }
+        .lp-bub-a img { width: 28px; height: 28px; border-radius: 50%; background: #000; object-fit: cover; box-shadow: 0 0 0 1px rgba(255,255,255,.25); flex: none; margin-top: 2px; }
+        .lp-bub-a .t { font-size: 15px; line-height: 1.65; color: #e8ecff; white-space: pre-wrap; min-height: 1.65em; }
+        .lp-bub-a .t.mono { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 13px; background: rgba(0,0,0,.35); border-radius: 14px; padding: 12px 14px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+        .lp-caret::after { content: ""; display: inline-block; width: 7px; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: #9db6ff; animation: lpBlink 1s steps(2) infinite; border-radius: 2px; }
+        @keyframes lpBlink { 50% { opacity: 0; } }
+        .lp-thumb { width: min(260px, 70%); aspect-ratio: 16/10; border-radius: 16px; margin-top: 12px; background: radial-gradient(circle at 70% 30%, #67e8f9, transparent 40%), radial-gradient(circle at 25% 70%, #8b5cf6, transparent 50%), linear-gradient(135deg, #0b1026, #1d4ed8); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 20px 40px -18px rgba(59,130,246,.7); animation: lpArt 1.4s var(--e) both; }
+        @keyframes lpArt { from { filter: blur(26px) saturate(0); transform: scale(.9); opacity: .4; } to { filter: none; transform: none; opacity: 1; } }
+        .lp-mock-input { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 999px; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); font-size: 14.5px; color: rgba(226,232,255,.5); }
+        .lp-mock-input .sp { flex: 1; }
+        .lp-mock-input .mini { padding: 6px 12px; border-radius: 12px; background: rgba(255,255,255,.1); font-size: 12.5px; color: #dfe6ff; }
+        .lp-mock-input .go { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #000; }
+        .lp-mock-input .go svg { width: 18px; height: 18px; }
+        .lp-drop { position: absolute; z-index: -1; left: 50%; top: 40%; width: min(520px, 70vw); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 46% 54% 38% 62% / 52% 40% 60% 48%; background: conic-gradient(from 90deg, #3b82f6, #22d3ee, #fbbf77, #8b5cf6, #3b82f6); filter: blur(50px); opacity: .5; animation: lpDrop 14s ease-in-out infinite alternate; }
+        @keyframes lpDrop { 0% { border-radius: 46% 54% 38% 62% / 52% 40% 60% 48%; transform: translate(-50%,-50%) rotate(0); } 100% { border-radius: 60% 40% 55% 45% / 38% 62% 38% 62%; transform: translate(-46%,-54%) rotate(120deg) scale(1.1); } }
+
+        .lp-sats { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
+        .lp-sat > .lp-chip { padding: 11px 18px 11px 12px; font-size: 14px; }
+        @media (min-width: 960px) {
+            .lp-sats { display: block; margin: 0; }
+            .lp-sat { position: absolute; z-index: 5; will-change: transform; }
+            .lp-sat > .lp-chip { animation: lpFloat 7s ease-in-out infinite alternate; animation-delay: var(--fd, 0s); }
+            .lp-sat.s1 { left: -9%; top: 6%; } .lp-sat.s2 { right: -10%; top: 22%; } .lp-sat.s3 { left: -10%; bottom: 20%; } .lp-sat.s4 { right: -9%; bottom: 8%; }
+        }
+        @keyframes lpFloat { from { transform: translateY(-9px) rotate(-1.2deg); } to { transform: translateY(11px) rotate(1.2deg); } }
+
+        /* ---- marquee ---- */
+        .lp-marquee { position: relative; z-index: 2; margin-top: clamp(70px, 10vw, 130px); overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+        .lp-track { display: flex; gap: 12px; width: max-content; will-change: transform; }
+        .lp-track .lp-chip { padding: 12px 20px 12px 14px; font-size: 15px; }
+
+        /* ---- section chrome ---- */
+        .lp-sec { position: relative; z-index: 2; padding: clamp(90px, 13vw, 170px) 0 0; }
+        .lp-eyebrow { display: inline-flex; margin-bottom: 20px; }
+        .lp-h2 { font-size: clamp(2.1rem, 6vw, 4.8rem); line-height: 1; letter-spacing: -.045em; font-weight: 600; max-width: 14ch; }
+        .lp-h2.c { margin-inline: auto; text-align: center; max-width: 18ch; }
+        .lp-lead { max-width: 560px; margin-top: 22px; font-size: clamp(1rem, 1.8vw, 1.18rem); line-height: 1.6; color: var(--mut); }
+        .lp-lead.c { margin-inline: auto; text-align: center; }
+        #landing.lp-js [data-r] { opacity: 0; transform: translateY(46px) scale(.985); filter: blur(12px); transition: opacity .9s var(--e), transform 1.1s var(--e), filter .9s var(--e); transition-delay: calc(var(--d, 0) * 90ms); }
+        #landing.lp-js [data-r].in { opacity: 1; transform: none; filter: none; }
+
+        /* ---- pinned scroll story ---- */
+        .lp-stage-wrap { position: relative; z-index: 2; height: 430vh; margin-top: clamp(60px, 9vw, 120px); }
+        .lp-pin { position: sticky; top: 0; height: 100vh; height: 100dvh; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(24px, 5vw, 80px); align-items: center; padding-top: 70px; }
+        .lp-steps { display: flex; flex-direction: column; }
+        .lp-step { padding: 20px 0 18px; border-top: 1px solid var(--line); opacity: .38; transition: opacity .6s var(--e); cursor: pointer; }
+        .lp-step:last-child { border-bottom: 1px solid var(--line); }
+        .lp-step.on { opacity: 1; }
+        .lp-step h3 { display: flex; align-items: baseline; gap: 14px; font-size: clamp(1.35rem, 2.6vw, 2.1rem); font-weight: 600; letter-spacing: -.035em; }
+        .lp-step h3 small { font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mut); font-weight: 500; letter-spacing: 0; }
+        .lp-step p { max-height: 0; overflow: hidden; opacity: 0; color: var(--mut); line-height: 1.6; font-size: 15.5px; transition: max-height .8s var(--e), opacity .6s, margin .6s var(--e); }
+        .lp-step.on p { max-height: 150px; opacity: 1; margin-top: 10px; }
+        .lp-fill { height: 2px; margin-top: 16px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; }
+        .lp-fill i { display: block; height: 100%; width: calc(var(--lp, 0) * 100%); background: linear-gradient(90deg, #7aa2ff, #5eead4); }
+        .lp-stage { --r: 34px; aspect-ratio: 5/4.2; width: 100%; overflow: hidden; }
+        .lp-layer { position: absolute; inset: 0; z-index: 3; padding: clamp(16px, 3vw, 32px); opacity: 0; transform: scale(.93) translateY(24px); filter: blur(16px); transition: opacity .8s var(--e), transform 1s var(--e), filter .8s var(--e); pointer-events: none; display: flex; flex-direction: column; gap: 12px; }
+        .lp-layer.on { opacity: 1; transform: none; filter: none; }
+        .lp-sk { height: 11px; border-radius: 8px; background: linear-gradient(90deg, rgba(255,255,255,.1), rgba(255,255,255,.22), rgba(255,255,255,.1)); background-size: 200% 100%; animation: lpShim 2.2s linear infinite; }
+        @keyframes lpShim { to { background-position: -200% 0; } }
+        .lp-code { margin-top: auto; padding: 14px 16px; border-radius: 16px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); font-family: 'Geist Mono', monospace; font-size: clamp(11px, 1.5vw, 13px); line-height: 1.7; color: #cdd6ff; overflow: hidden; }
+        .lp-code b { color: #7dd3fc; font-weight: 500; } .lp-code u { text-decoration: none; color: #fbbf77; } .lp-code s { text-decoration: none; color: #86efac; }
+        .lp-art { position: absolute; inset: clamp(14px, 2.6vw, 28px); border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #0b1026 0%, #2a1b5c 38%, #e8604c 72%, #ffb26b 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 30px 60px -20px rgba(0,0,0,.7); }
+        .lp-art .sun { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, #fff6d6, #ffc46b 58%, #ff8a4c); box-shadow: 0 0 90px 24px rgba(255,170,90,.55); }
+        .lp-art .m1 { position: absolute; bottom: 0; left: -5%; width: 72%; height: 44%; background: linear-gradient(180deg, #17163a, #07081a); clip-path: polygon(0 100%, 18% 32%, 34% 62%, 52% 6%, 76% 70%, 100% 100%); }
+        .lp-art .m2 { position: absolute; bottom: 0; right: -8%; width: 76%; height: 34%; background: linear-gradient(180deg, #221f4f, #0c0d24); clip-path: polygon(0 100%, 25% 40%, 45% 70%, 70% 12%, 100% 100%); }
+        .lp-art::after { content: ""; position: absolute; left: 0; right: 0; top: -30%; height: 30%; background: linear-gradient(180deg, transparent, rgba(255,255,255,.28), transparent); animation: lpScan 3.4s linear infinite; }
+        @keyframes lpScan { to { top: 130%; } }
+        .lp-layer.on .lp-art { animation: lpArtIn 1.8s var(--e) both; }
+        @keyframes lpArtIn { from { filter: blur(30px) saturate(0); transform: scale(1.06); } to { filter: none; transform: none; } }
+        .lp-art--vid { animation: lpHue 9s linear infinite; }
+        @keyframes lpHue { to { filter: hue-rotate(360deg); } }
+        .lp-layer.on .lp-art--vid { animation: lpHue 9s linear infinite; }
+        .lp-tag { position: absolute; z-index: 4; }
+        .lp-play { position: absolute; z-index: 4; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.18); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 0 1px rgba(255,255,255,.2); }
+        .lp-play svg { width: 26px; height: 26px; fill: #fff; stroke: none; margin-left: 3px; }
+        .lp-scrub { position: absolute; z-index: 4; left: 16px; right: 16px; bottom: 14px; height: 5px; border-radius: 5px; background: rgba(255,255,255,.25); overflow: hidden; }
+        .lp-scrub i { display: block; height: 100%; width: 0; background: #fff; animation: lpScrub 8s linear infinite; border-radius: 5px; }
+        @keyframes lpScrub { to { width: 100%; } }
+        .lp-wave { flex: 1; display: flex; align-items: center; justify-content: center; gap: clamp(3px, .7vw, 6px); }
+        .lp-wave span { width: clamp(4px, .9vw, 8px); height: 100%; max-height: 38%; border-radius: 8px; background: linear-gradient(180deg, #9db6ff, #5eead4); animation: lpBar 1.1s ease-in-out infinite; animation-delay: calc(var(--i) * -.071s); transform-origin: 50% 50%; }
+        @keyframes lpBar { 0%, 100% { transform: scaleY(.18); } 50% { transform: scaleY(1); } }
+        .lp-quote { text-align: center; font-size: clamp(14px, 1.9vw, 17px); color: #dfe6ff; line-height: 1.5; }
+        @media (max-width: 860px) {
+            .lp-steps > div[data-r] { display: none; }
+            .lp-stage-wrap { height: 440vh; }
+            .lp-pin { grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: center; gap: 22px; padding-top: 76px; }
+            .lp-stage { order: -1; aspect-ratio: 16/11; max-height: 40dvh; }
+            .lp-step { padding: 12px 0; }
+            .lp-step h3 { font-size: 1.2rem; }
+            .lp-step p { font-size: 14px; }
+            .lp-step.on p { max-height: 120px; }
+            .lp-step:not(.on) .lp-fill { display: none; }
+        }
+
+        /* ---- bento ---- */
+        .lp-bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-top: clamp(44px, 6vw, 80px); }
+        .lp-cell { min-width: 0; }
+        .lp-card { height: 100%; padding: clamp(22px, 2.6vw, 34px); display: flex; flex-direction: column; gap: 14px; transition: transform .35s var(--e), box-shadow .4s; transform-style: preserve-3d; will-change: transform; }
+        .lp-card h3 { font-size: clamp(1.25rem, 2vw, 1.6rem); font-weight: 600; letter-spacing: -.035em; margin-top: 12px; }
+        .lp-card p { color: var(--mut); line-height: 1.6; font-size: 15px; }
+        .lp-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 10px; }
+        .lp-tags span { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 500; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); color: #dbe3ff; }
+        .c7 { grid-column: span 7; } .c5 { grid-column: span 5; } .c4 { grid-column: span 4; } .c6 { grid-column: span 6; }
+        .lp-speeds { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0,0,0,.3); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); margin-top: auto; position: relative; }
+        .lp-speeds span { flex: 1; text-align: center; padding: 9px 0; font-size: 13px; font-weight: 600; border-radius: 999px; position: relative; z-index: 1; color: var(--mut); animation: lpSpeedTxt 6s infinite; animation-delay: calc(var(--k) * 2s); }
+        @keyframes lpSpeedTxt { 0%, 4% { color: var(--mut); } 8%, 30% { color: #07070a; } 34%, 100% { color: var(--mut); } }
+        .lp-speeds::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 999px; background: #fff; animation: lpSlide 6s var(--e) infinite; }
+        @keyframes lpSlide { 0%, 28% { transform: translateX(0); } 33%, 61% { transform: translateX(100%); } 66%, 95% { transform: translateX(200%); } 100% { transform: translateX(0); } }
+        .lp-nodes { display: flex; align-items: center; gap: 0; margin-top: auto; padding-top: 14px; }
+        .lp-node { flex: 1; text-align: center; font-size: 12.5px; font-weight: 600; padding: 12px 6px; border-radius: 14px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); position: relative; animation: lpNode 6s infinite; animation-delay: calc(var(--k) * 1.5s); }
+        .lp-node.x { animation-name: lpNodeX; }
+        @keyframes lpNode { 0%, 100% { background: rgba(255,255,255,.07); } 10%, 22% { background: rgba(94,234,212,.22); box-shadow: inset 0 0 0 1px rgba(94,234,212,.6), 0 0 26px -6px rgba(94,234,212,.7); } }
+        @keyframes lpNodeX { 0%, 100% { background: rgba(255,255,255,.07); } 10%, 22% { background: rgba(248,113,113,.2); box-shadow: inset 0 0 0 1px rgba(248,113,113,.55); opacity: .55; } }
+        .lp-link { width: 18px; height: 2px; background: linear-gradient(90deg, rgba(255,255,255,.4), rgba(255,255,255,.1)); flex: none; }
+        .lp-mini-chat { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+        .lp-mini-chat div { height: 12px; border-radius: 8px; background: linear-gradient(90deg, rgba(255,255,255,.1), rgba(255,255,255,.24), rgba(255,255,255,.1)); background-size: 200% 100%; animation: lpShim 2.4s linear infinite; }
+
+        /* ---- stats ---- */
+        .lp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: clamp(70px, 9vw, 120px); --r: 32px; }
+        .lp-stat { padding: clamp(26px, 4vw, 48px) 20px; text-align: center; border-right: 1px solid rgba(255,255,255,.08); position: relative; z-index: 3; }
+        .lp-stat:last-child { border-right: 0; }
+        .lp-stat b { display: block; font-size: clamp(2.4rem, 6vw, 4.6rem); font-weight: 600; letter-spacing: -.06em; line-height: 1; background: linear-gradient(180deg, #fff, #9db6ff); -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums; }
+        .lp-stat span { display: block; margin-top: 10px; font-size: 14px; color: var(--mut); }
+        @media (max-width: 720px) { .lp-stats { grid-template-columns: 1fr 1fr; } .lp-stat:nth-child(2) { border-right: 0; } .lp-stat:nth-child(-n+2) { border-bottom: 1px solid rgba(255,255,255,.08); } }
+
+        /* ---- compare ---- */
+        .lp-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: clamp(44px, 6vw, 80px); }
+        .lp-col { padding: clamp(24px, 3.4vw, 44px); }
+        .lp-col h3 { font-size: 1.35rem; font-weight: 600; letter-spacing: -.03em; margin-bottom: 22px; display: flex; align-items: center; gap: 12px; }
+        .lp-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+        .lp-col li { display: flex; gap: 14px; align-items: flex-start; padding: 15px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 15.5px; line-height: 1.5; }
+        .lp-col li svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+        .lp-col.old li { color: var(--mut); } .lp-col.old li svg { color: #f87171; }
+        .lp-col.new li svg { color: #5eead4; }
+        .lp-col.new { box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 1px rgba(122,162,255,.35), 0 40px 90px -30px rgba(79,110,255,.55), 0 0 120px -40px rgba(94,234,212,.4); }
+
+        /* ---- story ---- */
+        .lp-story { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: clamp(28px, 6vw, 90px); align-items: start; }
+        .lp-story-side { position: sticky; top: 110px; }
+        .lp-facts { display: grid; gap: 12px; margin-top: 34px; }
+        .lp-fact { --r: 20px; padding: 16px 20px; display: flex; justify-content: space-between; gap: 16px; align-items: baseline; }
+        .lp-fact span { font-size: 13px; color: var(--mut); } .lp-fact b { font-weight: 600; text-align: right; position: relative; z-index: 3; }
+        .lp-para { font-size: clamp(1.28rem, 2.7vw, 2.1rem); line-height: 1.38; letter-spacing: -.03em; font-weight: 500; }
+        .lp-para .wd { color: rgba(226,232,255,.2); transition: color .5s var(--e), text-shadow .5s; }
+        .lp-para .wd.lit { color: #f4f6ff; }
+        .lp-para.nojs, .lp-para:not(.split) { color: #e8ecff; }
+        @media (max-width: 860px) { .lp-story { grid-template-columns: 1fr; } .lp-story-side { position: static; } }
+
+        /* ---- final cta ---- */
+        .lp-final { --r: 44px; position: relative; overflow: hidden; text-align: center; padding: clamp(60px, 10vw, 130px) 24px; }
+        .lp-final > * { position: relative; z-index: 3; }
+        .lp-final .lp-h2 { margin-inline: auto; max-width: 12ch; font-size: clamp(2.6rem, 8.4vw, 7rem); }
+        .lp-final-orb { position: absolute !important; z-index: 0 !important; width: 70%; aspect-ratio: 1; left: 50%; top: 110%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(122,162,255,.65), rgba(94,234,212,.35) 45%, transparent 70%); filter: blur(30px); animation: lpDrop 12s ease-in-out infinite alternate; }
+        .lp-foot { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; align-items: center; padding: 60px 0 calc(40px + env(safe-area-inset-bottom)); margin-top: clamp(60px, 8vw, 110px); border-top: 1px solid var(--line); font-size: 14px; color: var(--mut); }
+
+        /* ---- responsive bento ---- */
+        @media (max-width: 960px) { .lp-bento { grid-template-columns: repeat(6, 1fr); } .c7, .c5, .c6 { grid-column: span 6; } .c4 { grid-column: span 3; } .lp-cmp { grid-template-columns: 1fr; } }
+        @media (max-width: 620px) { .lp-bento { grid-template-columns: 1fr; } .c7, .c5, .c6, .c4 { grid-column: auto; } .lp-glass { -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); } .lp-cta .lp-btn { width: 100%; max-width: 360px; } .lp-orb { filter: blur(48px); } .lp-grain { display: none; } }
+        @media (prefers-reduced-motion: reduce) {
+            #landing *, #landing *::before, #landing *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+            #landing.lp-js [data-r] { opacity: 1; transform: none; filter: none; }
+            .lp-h1 .w, .lp-fade { opacity: 1; }
+        }
+    </style>
+    <style>
+        /* =====================================================================
+           LIQUID GLASS — chat interface, modals and login
+           (visual layer only; matches the welcome page)
+           ===================================================================== */
+        body {
+            --gx-bg: #eceff7;
+            --gx-ink: #0b0c14; --gx-mut: #5b6075;
+            --gx-fill: linear-gradient(140deg, rgba(255,255,255,.78), rgba(255,255,255,.46) 45%, rgba(255,255,255,.62));
+            --gx-fill-solid: rgba(255,255,255,.86);
+            --gx-soft: rgba(255,255,255,.55);
+            --gx-hover: rgba(15,20,45,.06);
+            --gx-edge: linear-gradient(150deg, rgba(255,255,255,1), rgba(255,255,255,.35) 34%, rgba(180,190,230,.25) 62%, rgba(255,255,255,.9));
+            --gx-ring: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(20,30,80,.07);
+            --gx-shadow: 0 1px 2px rgba(20,30,80,.06), 0 24px 60px -28px rgba(30,45,110,.38);
+            --gx-glow: rgba(70,110,255,.35);
+            --gx-blur: blur(24px) saturate(1.8);
+            --bg: var(--gx-bg); --surface: rgba(255,255,255,.7); --surface-2: rgba(255,255,255,.55);
+            --line: rgba(20,30,80,.08); --line-strong: rgba(20,30,80,.14);
+            --text: var(--gx-ink); --muted: var(--gx-mut); --accent: #3d5bd9; --accent-soft: rgba(61,91,217,.14);
+            background-color: var(--gx-bg);
+        }
+        body.dark {
+            --gx-bg: #040406;
+            --gx-ink: #f4f6ff; --gx-mut: rgba(226,232,255,.64);
+            --gx-fill: linear-gradient(140deg, rgba(255,255,255,.13), rgba(255,255,255,.035) 45%, rgba(255,255,255,.075));
+            --gx-fill-solid: rgba(16,18,26,.84);
+            --gx-soft: rgba(255,255,255,.07);
+            --gx-hover: rgba(255,255,255,.08);
+            --gx-edge: linear-gradient(150deg, rgba(255,255,255,.6), rgba(255,255,255,.06) 34%, rgba(255,255,255,.02) 62%, rgba(255,255,255,.32));
+            --gx-ring: inset 0 1px 0 rgba(255,255,255,.32), inset 0 0 0 1px rgba(255,255,255,.08);
+            --gx-shadow: 0 34px 70px -30px rgba(0,0,0,.85);
+            --gx-glow: rgba(122,162,255,.55);
+            --gx-blur: blur(24px) saturate(1.9) brightness(1.08);
+            --bg: var(--gx-bg); --surface: rgba(255,255,255,.06); --surface-2: rgba(255,255,255,.07);
+            --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.14);
+            --text: var(--gx-ink); --muted: var(--gx-mut); --accent: #9db6ff; --accent-soft: rgba(122,162,255,.16);
+        }
+
+        /* ---- ambient background ---- */
+        #bg-light-aurora, #aurora-container { display: none !important; }
+        .gx-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--gx-bg); transition: background-color .8s ease; }
+        .gx-orb { position: absolute; border-radius: 42% 58% 61% 39% / 45% 38% 62% 55%; filter: blur(70px); animation: lpMorph 26s ease-in-out infinite alternate; transition: opacity .8s ease; }
+        .gx-o1 { width: 58vmax; height: 58vmax; left: -24vmax; top: -28vmax; background: radial-gradient(circle at 35% 35%, #3b82f6, #1d4ed8 60%, transparent 72%); opacity: .5; }
+        .gx-o2 { width: 46vmax; height: 46vmax; right: -22vmax; top: 10vmax; background: radial-gradient(circle at 60% 40%, #22d3ee, #0891b2 58%, transparent 72%); opacity: .36; animation-duration: 32s; animation-delay: -8s; }
+        .gx-o3 { width: 40vmax; height: 40vmax; left: 18vmax; bottom: -30vmax; background: radial-gradient(circle, #6d8dff, #2742b8 60%, transparent 72%); opacity: .34; animation-duration: 38s; animation-delay: -14s; }
+        .gx-o4 { width: 22vmax; height: 22vmax; right: 8vmax; bottom: -6vmax; background: radial-gradient(circle, #fbbf77, #f97316 55%, transparent 72%); opacity: .16; animation-duration: 20s; }
+        body:not(.dark) .gx-o1 { opacity: .30; } body:not(.dark) .gx-o2 { opacity: .26; } body:not(.dark) .gx-o3 { opacity: .22; } body:not(.dark) .gx-o4 { opacity: .22; }
+        .gx-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px); background-size: 64px 64px; -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 15%, transparent 75%); mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 15%, transparent 75%); }
+        body:not(.dark) .gx-grid { background-image: linear-gradient(rgba(20,30,80,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(20,30,80,.045) 1px, transparent 1px); }
+
+        /* ---- shared glass recipe ---- */
+        .gx-edge::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: var(--gx-edge); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; z-index: 0; }
+        .gx-spec::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,.22), transparent 62%); mix-blend-mode: overlay; opacity: 0; transition: opacity .45s; pointer-events: none; z-index: 0; }
+        .gx-spec:hover::after, .gx-spec:focus-within::after { opacity: 1; }
+
+        /* ---- sidebars ---- */
+        html body .desktop-sidebar { top: 10px !important; bottom: 10px; left: 10px !important; height: auto !important; border-radius: 26px; background: var(--gx-fill) !important; -webkit-backdrop-filter: var(--gx-blur); backdrop-filter: var(--gx-blur); border: 0 !important; box-shadow: var(--gx-ring), var(--gx-shadow); }
+        html body #mobile-sidebar { background: var(--gx-fill-solid) !important; -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); border: 0 !important; border-radius: 0 26px 26px 0; box-shadow: inset -1px 0 0 rgba(255,255,255,.14), 30px 0 80px -30px rgba(0,0,0,.6); }
+        #mobile-sidebar > div { border-color: var(--line) !important; }
+        #desktop-sidebar > div { border-color: var(--line) !important; }
+        aside .sidebar-btn { transition: width .35s var(--ease), background-color .25s, box-shadow .25s; }
+        aside .sidebar-btn:hover, aside button:hover { background-color: var(--gx-hover); }
+        html body aside .sidebar-btn.bg-black\/5 { background: var(--gx-soft) !important; box-shadow: var(--gx-ring); }
+        aside .text-red-600 { color: #f87171 !important; }
+        body:not(.dark) aside .text-red-600 { color: #dc2626 !important; }
+        aside .text-zinc-900, aside .text-zinc-800, body.dark aside .dark\:text-white, body.dark aside .dark\:text-zinc-200 { color: var(--gx-ink) !important; }
+        aside .text-zinc-500, aside .text-zinc-400 { color: var(--gx-mut) !important; }
+        #mobile-overlay { background: rgba(4,4,6,.45) !important; }
+
+        /* ---- mobile header ---- */
+        header h1.font-beast-logo { background: linear-gradient(180deg, var(--gx-ink) 35%, #7f95ff 130%); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+        header button { color: var(--gx-ink) !important; transition: background-color .25s; }
+        header button:hover { background: var(--gx-hover); }
+
+        /* ---- welcome ---- */
+        #welcome-box { position: relative; isolation: isolate; }
+        #welcome-box::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -40px; width: min(420px, 80vw); aspect-ratio: 1; transform: translateX(-50%); border-radius: 46% 54% 38% 62% / 52% 40% 60% 48%; background: conic-gradient(from 90deg, #3b82f6, #22d3ee, #fbbf77, #6d8dff, #3b82f6); filter: blur(60px); opacity: .32; animation: gxDrop 16s ease-in-out infinite alternate; pointer-events: none; }
+        body:not(.dark) #welcome-box::before { opacity: .22; }
+        @keyframes gxDrop { 0% { border-radius: 46% 54% 38% 62% / 52% 40% 60% 48%; transform: translateX(-50%) rotate(0); } 100% { border-radius: 60% 40% 55% 45% / 38% 62% 38% 62%; transform: translateX(-46%) rotate(120deg) scale(1.1); } }
+        html body #welcome-box > img { box-shadow: 0 0 0 1px rgba(255,255,255,.35), 0 0 0 6px var(--gx-soft), 0 18px 44px -10px var(--gx-glow) !important; }
+        @keyframes gxIn { from { opacity: 0; transform: translateY(18px) scale(.98); filter: blur(14px); } to { opacity: 1; transform: none; filter: blur(0); } }
+        #welcome-box > * { animation: gxIn 1s cubic-bezier(.16,1,.3,1) both; }
+        #welcome-box > *:nth-child(2) { animation-delay: .1s; }
+        #welcome-box > *:nth-child(3) { animation-delay: .22s; }
+        html body #greeting-text { font-size: clamp(2.2rem, 6.4vw, 3.7rem); line-height: 1.04; letter-spacing: -.05em; font-weight: 600; color: transparent; background: linear-gradient(180deg, var(--gx-ink) 30%, #7f95ff 125%); -webkit-background-clip: text; background-clip: text; padding-bottom: .1em; }
+        body.dark #greeting-text { background-image: linear-gradient(180deg, #fff 35%, #a9b8ff 115%); }
+        .suggest-chip { position: relative; isolation: isolate; min-height: 44px; padding: 10px 18px 10px 14px; background: var(--gx-fill); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); border: 0; box-shadow: var(--gx-ring), 0 14px 30px -18px rgba(0,0,0,.45); color: var(--gx-ink); font-size: 14px; transition: transform .45s cubic-bezier(.16,1,.3,1), box-shadow .35s, background .3s; }
+        .suggest-chip:hover { background: var(--gx-fill); transform: translateY(-2px); box-shadow: var(--gx-ring), 0 18px 36px -16px var(--gx-glow); }
+        .suggest-chip:active { transform: scale(.97); }
+        .suggest-chip svg { color: var(--accent); position: relative; z-index: 1; }
+
+        /* ---- messages ---- */
+        html body #chat-box .rounded-\[1\.5rem\] { position: relative; background: var(--gx-fill) !important; color: var(--gx-ink) !important; border: 0 !important; border-radius: 22px !important; border-top-right-radius: 8px !important; box-shadow: var(--gx-ring), 0 16px 34px -20px rgba(0,0,0,.5) !important; padding: 12px 17px !important; }
+        body:not(.dark) #chat-box .rounded-\[1\.5rem\] { box-shadow: var(--gx-ring), 0 14px 30px -18px rgba(30,45,110,.3) !important; }
+        html body #chat-box img.rounded-full { box-shadow: 0 0 0 1px rgba(255,255,255,.3), 0 0 18px -3px var(--gx-glow) !important; }
+        html body #chat-box span.uppercase { color: var(--gx-ink) !important; }
+        #chat-box .jumping-dots, #chat-box [id^="loader-"] .text-zinc-500 { color: var(--accent) !important; }
+        #chat-box [id^="loader-"] .text-sm { color: var(--gx-mut) !important; }
+        html body .prose pre, html body #chat-box pre { background: rgba(0,0,0,.38) !important; color: #dbe3ff !important; border: 0 !important; border-radius: 18px !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px rgba(255,255,255,.08) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+        body:not(.dark) .prose pre, body:not(.dark) #chat-box pre { background: rgba(12,14,30,.88) !important; }
+        html body .prose :not(pre) > code { background: var(--gx-soft); border: 0; box-shadow: var(--gx-ring); }
+        html body .prose table { border: 0; box-shadow: var(--gx-ring); background: var(--gx-soft); }
+        html body .prose th { background: var(--gx-soft); }
+        html body .prose img, html body #chat-box video { border: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 24px 50px -24px rgba(0,0,0,.7); border-radius: 18px; }
+
+        /* ---- composer ---- */
+        html body .pill-wrapper { background: linear-gradient(to top, color-mix(in srgb, var(--gx-bg) 70%, transparent) 15%, transparent) !important; }
+        html body #composer { position: relative; isolation: isolate; border-radius: 30px; border: 0; background: var(--gx-fill); -webkit-backdrop-filter: blur(26px) saturate(1.9) brightness(1.06); backdrop-filter: blur(26px) saturate(1.9) brightness(1.06); box-shadow: var(--gx-ring), var(--gx-shadow); transition: box-shadow .4s; }
+        html body #composer:focus-within { box-shadow: var(--gx-ring), var(--gx-shadow), 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 40px -10px var(--gx-glow); }
+        #composer > * { position: relative; z-index: 1; }
+        #composer > .z-40, #speed-selector-wrap { z-index: 40; }
+        html body #send-btn { border-radius: 999px !important; background: linear-gradient(180deg, #1b1d2b, #0b0c14) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 10px 26px -8px rgba(61,91,217,.6) !important; transition: transform .4s cubic-bezier(.16,1,.3,1), box-shadow .3s; }
+        body.dark #send-btn { background: linear-gradient(180deg, #ffffff, #dfe6ff) !important; color: #07070a !important; box-shadow: inset 0 -2px 6px rgba(80,100,200,.25), 0 0 0 1px rgba(255,255,255,.6), 0 10px 30px -6px rgba(122,162,255,.7), 0 0 40px -10px rgba(94,234,212,.55) !important; }
+        html body #send-btn:not(:disabled):hover { transform: scale(1.07); }
+        html body #speed-dropdown-btn { background: var(--gx-soft) !important; border: 0; border-radius: 999px !important; box-shadow: var(--gx-ring); color: var(--gx-ink) !important; }
+        #attach-dropdown-btn, #mic-btn { border-radius: 999px; color: var(--gx-mut) !important; }
+        #attach-dropdown-btn:hover, #mic-btn:hover { background: var(--gx-hover); color: var(--gx-ink) !important; }
+        html body #attach-dropdown-menu, html body #speed-dropdown-menu { background: var(--gx-fill-solid) !important; -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); border: 0 !important; border-radius: 20px !important; box-shadow: var(--gx-ring), 0 30px 70px -20px rgba(0,0,0,.6) !important; }
+        #attach-dropdown-menu button, #speed-dropdown-menu button { border-radius: 14px !important; }
+        #attach-dropdown-menu button:hover, #speed-dropdown-menu button:hover { background: var(--gx-hover) !important; }
+        #speed-dropdown-menu { padding: 6px; }
+        #speed-dropdown-menu > .h-\[1px\] { background: var(--line) !important; margin: 2px 0; }
+        #attach-dropdown-menu .text-zinc-900, #speed-dropdown-menu .text-zinc-900 { color: var(--gx-ink) !important; }
+        #attach-dropdown-menu svg, #speed-dropdown-menu .text-zinc-500 { color: var(--gx-mut) !important; }
+
+        /* ---- name + settings modals ---- */
+        html body #name-modal, html body #settings-modal { background: color-mix(in srgb, var(--gx-bg) 55%, transparent) !important; -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+        html body #name-modal > div, html body #settings-modal > div { position: relative; isolation: isolate; background: var(--gx-fill) !important; border: 0 !important; border-radius: 32px !important; box-shadow: var(--gx-ring), 0 40px 100px -30px rgba(0,0,0,.7) !important; animation: gxIn .7s cubic-bezier(.16,1,.3,1) both; }
+        body.dark #name-modal > div, body.dark #settings-modal > div { background: linear-gradient(140deg, rgba(40,44,62,.85), rgba(16,18,26,.88)) !important; }
+        #name-modal > div > *, #settings-modal > div > * { position: relative; z-index: 1; }
+        #name-modal h3, #settings-modal h3 { color: var(--gx-ink) !important; }
+        #name-modal p, #settings-modal label { color: var(--gx-mut) !important; }
+        html body #name-modal input, html body #settings-modal input { background: var(--gx-soft) !important; color: var(--gx-ink) !important; border: 0 !important; box-shadow: var(--gx-ring) !important; border-radius: 16px !important; }
+        html body #name-modal input:focus, html body #settings-modal input:focus { box-shadow: var(--gx-ring), 0 0 0 3px var(--accent-soft) !important; }
+        html body #name-modal button.bg-zinc-900, html body #settings-modal button.bg-zinc-900 { border-radius: 999px !important; }
+        #settings-modal .w-14.h-14 { background: var(--gx-soft) !important; border: 0 !important; box-shadow: var(--gx-ring); color: var(--gx-ink) !important; }
+        #settings-modal button[aria-label="Close settings"] { color: var(--gx-mut) !important; }
+
+        /* shared primary pill (modals + login) */
+        html body #name-modal button.bg-zinc-900, html body #settings-modal button.bg-zinc-900 { background: linear-gradient(180deg, #1b1d2b, #0b0c14) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 14px 34px -10px rgba(61,91,217,.6) !important; }
+        body.dark #name-modal button.bg-zinc-900, body.dark #settings-modal button.bg-zinc-900,
+        html body #auth-gate button.bg-zinc-900 { background: linear-gradient(180deg, #ffffff, #dfe6ff) !important; color: #07070a !important; border-radius: 999px !important; box-shadow: inset 0 -2px 6px rgba(80,100,200,.25), 0 0 0 1px rgba(255,255,255,.6), 0 14px 40px -8px rgba(122,162,255,.65), 0 0 60px -14px rgba(94,234,212,.5) !important; transition: transform .45s cubic-bezier(.16,1,.3,1), box-shadow .35s; }
+        html body #auth-gate button.bg-zinc-900:hover, body.dark #name-modal button.bg-zinc-900:hover, body.dark #settings-modal button.bg-zinc-900:hover { transform: translateY(-1px); box-shadow: inset 0 -2px 6px rgba(80,100,200,.25), 0 0 0 1px #fff, 0 18px 50px -6px rgba(122,162,255,.85), 0 0 80px -10px rgba(94,234,212,.7) !important; }
+
+        /* =====================================================================
+           LOGIN — always the welcome page's dark liquid scene
+           ===================================================================== */
+        html body #auth-gate { background: radial-gradient(900px 600px at 15% -10%, rgba(59,130,246,.42), transparent 60%), radial-gradient(800px 600px at 110% 30%, rgba(34,211,238,.26), transparent 60%), radial-gradient(700px 500px at 40% 120%, rgba(109,141,255,.3), transparent 60%), #040406 !important; -webkit-backdrop-filter: none; backdrop-filter: none; color: #f4f6ff; isolation: isolate; }
+        #auth-gate::before { content: ""; position: fixed; z-index: -1; width: min(560px, 90vw); aspect-ratio: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 46% 54% 38% 62% / 52% 40% 60% 48%; background: conic-gradient(from 90deg, #3b82f6, #22d3ee, #fbbf77, #6d8dff, #3b82f6); filter: blur(70px); opacity: .42; animation: lpDrop 14s ease-in-out infinite alternate; pointer-events: none; }
+        #auth-gate::after { content: ""; position: fixed; inset: 0; z-index: -1; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 64px 64px; -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 15%, transparent 75%); mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 15%, transparent 75%); pointer-events: none; }
+        html body #auth-gate > div { position: relative; isolation: isolate; max-width: 400px; border: 0 !important; border-radius: 34px !important; background: linear-gradient(140deg, rgba(255,255,255,.15), rgba(255,255,255,.04) 45%, rgba(255,255,255,.08)) !important; -webkit-backdrop-filter: blur(26px) saturate(1.9) brightness(1.08); backdrop-filter: blur(26px) saturate(1.9) brightness(1.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.42), inset 0 -1px 0 rgba(255,255,255,.06), inset 0 0 30px rgba(255,255,255,.05), 0 40px 90px -30px rgba(0,0,0,.9) !important; --gx-edge: linear-gradient(150deg, rgba(255,255,255,.6), rgba(255,255,255,.06) 34%, rgba(255,255,255,.02) 62%, rgba(255,255,255,.32)); animation: gxIn 1s cubic-bezier(.16,1,.3,1) both; }
+        #auth-gate > div > * { position: relative; z-index: 1; }
+        #auth-gate img { box-shadow: 0 0 0 1px rgba(255,255,255,.3), 0 0 0 6px rgba(255,255,255,.06), 0 18px 44px -10px rgba(122,162,255,.7); }
+        html body #auth-gate h2 { color: #fff !important; font-size: 1.75rem; letter-spacing: -.04em; font-weight: 600 !important; }
+        .gx-serif { font-family: 'Instrument Serif', 'Times New Roman', serif; font-style: italic; font-weight: 400; letter-spacing: -.02em; padding-right: .06em; background: linear-gradient(100deg, #9db6ff, #5eead4 45%, #fbbf77 90%); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: lpSheen 7s ease-in-out infinite alternate; }
+        #auth-gate .text-zinc-500, #auth-gate .text-zinc-400, #auth-gate .text-zinc-600, body.dark #auth-gate .dark\:text-zinc-400, body.dark #auth-gate .dark\:text-zinc-300 { color: rgba(226,232,255,.64) !important; }
+        #auth-gate b, #auth-gate .text-zinc-900, body.dark #auth-gate .dark\:text-white { color: #f4f6ff !important; }
+        html body #auth-gate #auth-google-btn { background: rgba(255,255,255,.08) !important; color: #f4f6ff !important; border: 0 !important; border-radius: 999px !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 0 0 1px rgba(255,255,255,.1) !important; transition: background .3s, transform .45s cubic-bezier(.16,1,.3,1); }
+        html body #auth-gate #auth-google-btn:hover { background: rgba(255,255,255,.15) !important; transform: translateY(-1px); }
+        #auth-gate .bg-zinc-200, body.dark #auth-gate .dark\:bg-zinc-700 { background: rgba(255,255,255,.12) !important; }
+        #auth-gate .text-\[11px\] { color: rgba(226,232,255,.45) !important; }
+        html body #auth-gate input { background: rgba(0,0,0,.28) !important; color: #f4f6ff !important; border: 0 !important; border-radius: 16px !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1) !important; }
+        html body #auth-gate input::placeholder { color: rgba(226,232,255,.4); }
+        html body #auth-gate input:focus { box-shadow: inset 0 0 0 1px rgba(157,182,255,.7), 0 0 0 4px rgba(122,162,255,.18) !important; }
+        #auth-gate .border-t { border-color: rgba(255,255,255,.1) !important; }
+        #auth-gate #auth-msg.text-red-500 { color: #fca5a5 !important; }
+        #auth-gate #auth-msg.text-green-600 { color: #5eead4 !important; }
+        #auth-gate :focus-visible { outline: 2px solid #9db6ff; outline-offset: 3px; }
+
+        @media (max-width: 640px) {
+            .gx-orb { filter: blur(50px); }
+            html body #composer { border-radius: 26px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .gx-orb, #welcome-box::before, #auth-gate::before, .gx-serif { animation: none !important; }
+        }
+        @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+            html body #composer, html body .desktop-sidebar, .suggest-chip { background: var(--gx-fill-solid) !important; }
+        }
+        /* ---- sidebar v4: round buttons, logo toggle, no collapsed history ---- */
+        html body aside .sidebar-btn, html body aside .sidebar-btn.bg-black\/5, aside button.rounded-xl, aside .rounded-full, #mobile-sidebar button, #mobile-sidebar .sidebar-btn { border-radius: 999px !important; }
+        .gx-toggle { position: relative; border-radius: 999px !important; }
+        .gx-toggle .gx-logo { position: absolute; inset: 6px; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.3), 0 0 16px -2px var(--gx-glow); transition: opacity .3s, transform .45s cubic-bezier(.16,1,.3,1); }
+        .gx-toggle svg { transition: opacity .3s, transform .45s cubic-bezier(.16,1,.3,1); }
+        .desktop-sidebar:not(:hover):not(.locked) .gx-toggle svg { opacity: 0; transform: rotate(-90deg) scale(.6); }
+        .desktop-sidebar:hover .gx-toggle .gx-logo, .desktop-sidebar.locked .gx-toggle .gx-logo { opacity: 0; transform: rotate(90deg) scale(.6); pointer-events: none; }
+        .desktop-sidebar:not(:hover):not(.locked) #history-list-desktop { opacity: 0; visibility: hidden; }
+        #history-list-desktop { transition: opacity .25s ease; }
+        .desktop-sidebar:hover #history-list-desktop, .desktop-sidebar.locked #history-list-desktop { transition-delay: .1s; }
     </style>
 </head>
 <body class="flex h-[100dvh] w-full text-base">
-<!-- ============ LOGIN SCREEN (paste right AFTER the <body ...> line) ============ -->
+<!-- ============ WELCOME PAGE (shown only when logged out) ============ -->
+<div id="landing" role="main" aria-label="Welcome to Beast AI">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <filter id="lp-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.011 0.016" numOctaves="2" seed="7" result="n"/>
+            <feGaussianBlur in="n" stdDeviation="2.2" result="nb"/>
+            <feDisplacementMap in="SourceGraphic" in2="nb" scale="34" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+    </svg>
+
+    <div class="lp-progress" id="lp-progress"></div>
+    <div class="lp-bg" aria-hidden="true">
+        <div class="lp-orb-wrap lp-o1" data-sp=".10"><div class="lp-orb"></div></div>
+        <div class="lp-orb-wrap lp-o2" data-sp=".18"><div class="lp-orb"></div></div>
+        <div class="lp-orb-wrap lp-o3" data-sp=".06"><div class="lp-orb"></div></div>
+        <div class="lp-orb-wrap lp-o4" data-sp=".26"><div class="lp-orb"></div></div>
+        <div class="lp-grid"></div>
+        <div class="lp-grain"></div>
+    </div>
+
+    <!-- NAV -->
+    <nav class="lp-nav lp-glass lp-lens" id="lp-nav" aria-label="Primary">
+        <a class="lp-logo" href="#" onclick="event.preventDefault();document.getElementById('landing').scrollTo({top:0,behavior:'smooth'})" aria-label="Beast AI home"><img src="/beast_ai.png" alt="">Beast</a>
+        <div class="lp-links">
+            <button type="button" data-go="lp-features">Abilities</button>
+            <button type="button" data-go="lp-compare">Why Beast</button>
+            <button type="button" data-go="lp-story">Story</button>
+        </div>
+        <span class="lp-spacer"></span>
+        <button type="button" class="lp-btn lp-btn--ghost lp-signin lp-mag" data-enter>Sign in</button>
+        <button type="button" class="lp-btn lp-btn--primary lp-mag" data-enter>Get started</button>
+    </nav>
+
+    <!-- HERO -->
+    <div class="lp-hero">
+        <div class="lp-wrap">
+            <div class="lp-hero-text" id="lp-hero-text">
+                <h1 class="lp-h1" aria-label="Intelligence, liquid smooth.">
+                    <span class="w k" style="--i:0">Intelligence,</span><br>
+                    <span class="w" style="--i:1"><span class="lp-serif">liquid</span></span>
+                    <span class="w k" style="--i:2">smooth.</span>
+                </h1>
+                <p class="lp-sub lp-fade" style="--d:650">One AI for chat, images, video and voice. Fast like a search bar, finished like it came from 2030 &mdash; and it starts in ten seconds, no account needed.</p>
+                <div class="lp-cta lp-fade" style="--d:820">
+                    <button type="button" class="lp-btn lp-btn--primary lp-mag" data-enter>Start chatting free <i data-lucide="arrow-right" class="lp-arr"></i></button>
+                    <button type="button" class="lp-btn lp-btn--ghost lp-mag" data-go="lp-features">See what it can do</button>
+                </div>
+            </div>
+
+            <div class="lp-mock-zone lp-fade" style="--d:1000">
+                <div class="lp-drop" aria-hidden="true"></div>
+                <div class="lp-mock lp-glass" id="lp-mock" aria-hidden="true">
+                    <div class="lp-mock-bar"><i></i><i></i><i></i><span>Beast · Normal</span></div>
+                    <div class="lp-mock-body">
+                        <div class="lp-bub-u" id="lp-q"></div>
+                        <div class="lp-bub-a"><img src="/beast_ai.png" alt=""><div style="min-width:0;flex:1"><div class="t" id="lp-a"></div><div id="lp-extra"></div></div></div>
+                        <div class="lp-mock-input"><i data-lucide="plus" style="width:18px;height:18px"></i><span>Ask Beast...</span><span class="sp"></span><span class="mini">Normal ⌄</span><i data-lucide="mic" style="width:18px;height:18px"></i><span class="go"><i data-lucide="arrow-up"></i></span></div>
+                    </div>
+                </div>
+                <div class="lp-sats" id="lp-sats">
+                    <div class="lp-sat s1" data-sp="-.05"><span class="lp-chip lp-glass lp-lens" style="--r:999px;--fd:0s"><i data-lucide="image"></i>Image · FLUX</span></div>
+                    <div class="lp-sat s2" data-sp=".07"><span class="lp-chip lp-glass lp-lens" style="--r:999px;--fd:-2s"><i data-lucide="video"></i>Video · Veo 3.1</span></div>
+                    <div class="lp-sat s3" data-sp=".04"><span class="lp-chip lp-glass lp-lens" style="--r:999px;--fd:-4s"><i data-lucide="mic"></i>Voice · Whisper</span></div>
+                    <div class="lp-sat s4" data-sp="-.06"><span class="lp-chip lp-glass lp-lens" style="--r:999px;--fd:-1s"><i data-lucide="file-text"></i>PDFs &amp; photos</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lp-marquee" aria-hidden="true">
+            <div class="lp-track" id="lp-track"></div>
+        </div>
+    </div>
+
+    <!-- PINNED SCROLL STORY -->
+    <section class="lp-stage-wrap" id="lp-stagewrap" aria-label="What Beast AI does">
+        <div class="lp-pin lp-wrap">
+            <div class="lp-steps" id="lp-steps">
+                <div style="margin-bottom:28px" data-r>
+                    <span class="lp-chip lp-eyebrow lp-glass" style="--r:999px"><i data-lucide="sparkles"></i>One prompt. Every medium.</span>
+                    <h2 class="lp-h2" style="max-width:11ch">Say it. <span class="lp-serif">Beast</span> makes it.</h2>
+                </div>
+                <div class="lp-step on" data-i="0"><h3><small>01</small>Talk</h3><p>Ask anything and get streamed, formatted answers &mdash; explanations, essays, plans, and code you can actually copy.</p><div class="lp-fill"><i></i></div></div>
+                <div class="lp-step" data-i="1"><h3><small>02</small>Imagine</h3><p>Describe a picture and watch it develop in seconds. Image generation runs on FLUX.1 through Cloudflare Workers AI.</p><div class="lp-fill"><i></i></div></div>
+                <div class="lp-step" data-i="2"><h3><small>03</small>Direct</h3><p>Turn words into 4, 6 or 8 second videos with Veo 3.1 &mdash; or switch to the fast mode when you just need a quick take.</p><div class="lp-fill"><i></i></div></div>
+                <div class="lp-step" data-i="3"><h3><small>04</small>Speak</h3><p>Dictate with one tap, or hold a live voice conversation where Beast transcribes you with Whisper and answers out loud.</p><div class="lp-fill"><i></i></div></div>
+            </div>
+
+            <div class="lp-stage lp-glass lp-lens" id="lp-stage" aria-hidden="true">
+                <div class="lp-layer on">
+                    <div class="lp-bub-u" style="align-self:flex-end;font-size:14px">Explain recursion like I'm 12</div>
+                    <div class="lp-bub-a" style="margin-top:4px"><img src="/beast_ai.png" alt=""><div style="flex:1;display:flex;flex-direction:column;gap:9px;padding-top:6px"><div class="lp-sk" style="width:94%"></div><div class="lp-sk" style="width:82%"></div><div class="lp-sk" style="width:60%"></div></div></div>
+                    <div class="lp-code"><b>def</b> countdown(n):<br>&nbsp;&nbsp;<b>if</b> n == <u>0</u>: <b>return</b> <s>"liftoff!"</s><br>&nbsp;&nbsp;<b>return</b> countdown(n - <u>1</u>)</div>
+                </div>
+                <div class="lp-layer">
+                    <div class="lp-art"><div class="sun"></div><div class="m1"></div><div class="m2"></div></div>
+                    <span class="lp-chip lp-tag" style="left:clamp(26px,4vw,44px);top:clamp(26px,4vw,44px);background:rgba(0,0,0,.35)"><i data-lucide="image"></i>FLUX.1 schnell</span>
+                    <span class="lp-chip lp-tag" style="left:clamp(26px,4vw,44px);bottom:clamp(26px,4vw,44px);background:rgba(0,0,0,.35)">“a sunset over glass mountains”</span>
+                </div>
+                <div class="lp-layer">
+                    <div class="lp-art lp-art--vid"><div class="sun"></div><div class="m1"></div><div class="m2"></div></div>
+                    <div class="lp-play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div>
+                    <span class="lp-chip lp-tag" style="left:clamp(26px,4vw,44px);top:clamp(26px,4vw,44px);background:rgba(0,0,0,.35)"><i data-lucide="video"></i>Veo 3.1</span>
+                    <span class="lp-chip lp-tag" style="right:clamp(26px,4vw,44px);top:clamp(26px,4vw,44px);background:rgba(0,0,0,.35)">0:08</span>
+                    <div class="lp-scrub" style="left:clamp(26px,4vw,44px);right:clamp(26px,4vw,44px);bottom:clamp(24px,3.6vw,40px)"><i></i></div>
+                </div>
+                <div class="lp-layer" style="justify-content:center">
+                    <div class="lp-wave" id="lp-wave"></div>
+                    <p class="lp-quote">“Hey Beast, explain black holes like I'm twelve.”</p>
+                    <div style="display:flex;justify-content:center"><span class="lp-chip" style="background:rgba(94,234,212,.14);box-shadow:inset 0 0 0 1px rgba(94,234,212,.4)"><span class="lp-dot"></span>Listening · Whisper</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- BENTO -->
+    <section class="lp-sec" id="lp-features">
+        <div class="lp-wrap">
+            <div style="text-align:center" data-r>
+                <span class="lp-chip lp-eyebrow lp-glass" style="--r:999px"><i data-lucide="layers"></i>Abilities</span>
+                <h2 class="lp-h2 c">Everything you'd open five apps for.</h2>
+                <p class="lp-lead c">Chat, create and converse from one calm, quick window &mdash; on your phone or your desktop.</p>
+            </div>
+            <div class="lp-bento">
+                <div class="lp-cell c7" data-r style="--d:0"><div class="lp-card lp-glass"><span class="lp-ico"><i data-lucide="message-square"></i></span><h3>Answers that actually help</h3><p>Streaming replies with clean Markdown, tables and code blocks. Explain, summarise, translate, brainstorm, write and debug &mdash; with context carried across the whole conversation.</p><div class="lp-mini-chat"><div style="width:92%"></div><div style="width:76%"></div><div style="width:54%"></div></div><div class="lp-tags"><span>Code</span><span>Writing</span><span>Study</span><span>Research</span></div></div></div>
+                <div class="lp-cell c5" data-r style="--d:1"><div class="lp-card lp-glass"><span class="lp-ico"><i data-lucide="image"></i></span><h3>Image generation</h3><p>Turn a sentence into a picture in seconds, then download it in one tap.</p><div class="lp-tags"><span>FLUX.1</span><span>Cloudflare Workers AI</span></div></div></div>
+                <div class="lp-cell c5" data-r style="--d:0"><div class="lp-card lp-glass"><span class="lp-ico"><i data-lucide="video"></i></span><h3>Video generation</h3><p>Short, cinematic clips from plain text. Pick quality with Veo 3.1 or go fast.</p><div class="lp-tags"><span>4 · 6 · 8 sec</span><span>Fast mode</span></div></div></div>
+                <div class="lp-cell c7" data-r style="--d:1"><div class="lp-card lp-glass"><span class="lp-ico"><i data-lucide="gauge"></i></span><h3>Three speeds, your call</h3><p>Need it now? Fast. Everyday? Normal. Hard problem? PRO thinks for longer before it answers.</p><div class="lp-speeds"><span style="--k:0">Fast</span><span style="--k:1">Normal</span><span style="--k:2">PRO</span></div></div></div>
+                <div class="lp-cell c4" data-r style="--d:0"><div class="lp-card lp-glass"><span class="lp-ico"><i data-lucide="mic"></i></span><h3>Voice, both ways</h3><p>Dictate messages, or talk live and hear Beast answer out loud.</p></div></div>
+                <div class="lp-cell c4" data-r style="--d:1"><div class="lp-card lp-glass"><span class="lp-ico"><i data-lucide="file-text"></i></span><h3>Reads your files</h3><p>Drop in photos or PDFs and ask questions about what's inside.</p></div></div>
+                <div class="lp-cell c4" data-r style="--d:2"><div class="lp-card lp-glass"><span class="lp-ico"><i data-lucide="history"></i></span><h3>Your history, yours</h3><p>Chats are saved on your own device. Rename, pin and revisit any of them.</p></div></div>
+                <div class="lp-cell c12" style="grid-column:span 12" data-r><div class="lp-card lp-glass"><span class="lp-ico"><i data-lucide="shield-check"></i></span><h3>It keeps answering, even when a provider doesn't</h3><p>Beast routes across several model providers. If one is slow or down, it quietly falls back to the next, so you don't get stuck staring at an error.</p><div class="lp-nodes" aria-hidden="true"><div class="lp-node x" style="--k:0">Primary model</div><span class="lp-link"></span><div class="lp-node" style="--k:1">Backup · Groq</div><span class="lp-link"></span><div class="lp-node" style="--k:2">Backup · Grok</div><span class="lp-link"></span><div class="lp-node" style="--k:3">Your answer ✓</div></div></div></div>
+            </div>
+
+            <div class="lp-stats lp-glass" data-r>
+                <div class="lp-stat"><b data-count="3">0</b><span>response speeds</span></div>
+                <div class="lp-stat"><b data-count="4">0</b><span>ways to create: text, image, video, voice</span></div>
+                <div class="lp-stat"><b data-count="8" data-suffix="s">0</b><span>longest video clip</span></div>
+                <div class="lp-stat"><b data-count="0">0</b><span>sign-up forms to start as a guest</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- COMPARE -->
+    <section class="lp-sec" id="lp-compare">
+        <div class="lp-wrap">
+            <div data-r>
+                <span class="lp-chip lp-eyebrow lp-glass" style="--r:999px"><i data-lucide="zap"></i>Why Beast</span>
+                <h2 class="lp-h2" style="max-width:16ch">Better, because it's <span class="lp-serif">simpler.</span></h2>
+            </div>
+            <div class="lp-cmp">
+                <div data-r style="--d:0"><div class="lp-col old lp-glass" style="height:100%;--r:32px"><h3>The usual AI setup</h3><ul>
+                    <li><i data-lucide="x"></i>One app for chat, another for images, another for video</li>
+                    <li><i data-lucide="x"></i>Account wall before you can even try it</li>
+                    <li><i data-lucide="x"></i>One provider hiccup and you're locked out</li>
+                    <li><i data-lucide="x"></i>Voice and file tools locked behind extra tiers</li>
+                    <li><i data-lucide="x"></i>A busy interface that feels like a dashboard</li>
+                </ul></div></div>
+                <div data-r style="--d:1"><div class="lp-col new lp-glass" style="height:100%;--r:32px"><h3><img src="/beast_ai.png" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;background:#000">Beast AI</h3><ul>
+                    <li><i data-lucide="check"></i>Chat, images, video and voice in one window</li>
+                    <li><i data-lucide="check"></i>Start as a guest in about ten seconds</li>
+                    <li><i data-lucide="check"></i>Automatic fallback across multiple model providers</li>
+                    <li><i data-lucide="check"></i>PDF and photo understanding, plus live voice, built in</li>
+                    <li><i data-lucide="check"></i>A calm, fast, mobile-first interface you actually enjoy</li>
+                </ul></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- STORY -->
+    <section class="lp-sec" id="lp-story">
+        <div class="lp-wrap lp-story">
+            <div class="lp-story-side" data-r>
+                <span class="lp-chip lp-eyebrow lp-glass" style="--r:999px"><i data-lucide="sparkles"></i>The story</span>
+                <h2 class="lp-h2" style="max-width:9ch">Built by <span class="lp-serif">one</span> kid.</h2>
+                <div class="lp-facts">
+                    <div class="lp-fact lp-glass"><span>Created on</span><b>May 15, 2026</b></div>
+                    <div class="lp-fact lp-glass"><span>Creator</span><b>Chiranth</b></div>
+                    <div class="lp-fact lp-glass"><span>Started in</span><b>8th grade</b></div>
+                    <div class="lp-fact lp-glass"><span>Runs on</span><b>Render · Cloudflare</b></div>
+                </div>
+            </div>
+            <p class="lp-para" id="lp-para">Beast AI was created on May 15, 2026 by Chiranth, who started building it in 8th grade because he wanted one AI that felt as fast and polished as the best products, without five tabs, five subscriptions or a sign-up wall. He designed the interface by hand, built a Flask backend hosted on Render and served through Cloudflare, and connected it to Gemini, Grok and Groq's open models for chat, FLUX for images, Veo 3.1 for video and Whisper for voice. Beast AI can answer questions, explain tough topics, write and debug code, read your PDFs and photos, generate images and short videos, and talk with you out loud, at three speeds from instant Fast to deep-thinking PRO. It's different from other AIs because everything lives in one place, a failing provider triggers an automatic fallback so it keeps answering, you can start as a guest in seconds, and your chat history stays on your own device. It's young, but it's built like it's going to be around in 2030.</p>
+        </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="lp-sec">
+        <div class="lp-wrap">
+            <div data-r><div class="lp-final lp-glass">
+                <div class="lp-final-orb"></div>
+                <span class="lp-chip lp-eyebrow lp-glass" style="--r:999px"><span class="lp-dot"></span>Free to try</span>
+                <h2 class="lp-h2">Meet the <span class="lp-serif">Beast.</span></h2>
+                <p class="lp-lead c" style="margin-bottom:36px">Sign in for a synced experience, or jump straight in as a guest.</p>
+                <div class="lp-cta" style="margin-top:0">
+                    <button type="button" class="lp-btn lp-btn--primary lp-mag" data-enter>Get started <i data-lucide="arrow-right" class="lp-arr"></i></button>
+                    <button type="button" class="lp-btn lp-btn--ghost lp-mag" id="lp-guest">Continue as guest</button>
+                </div>
+            </div></div>
+            <footer class="lp-foot">
+                <span style="display:flex;align-items:center;gap:10px"><img src="/beast_ai.png" alt="" style="width:24px;height:24px;border-radius:50%;object-fit:cover;background:#000">© 2026 Beast AI · Created by Chiranth</span>
+                <span>Born May 15, 2026</span>
+            </footer>
+        </div>
+    </section>
+</div>
+
+<!-- ============ LOGIN SCREEN ============ -->
 <div id="auth-gate" class="fixed inset-0 z-[200] flex items-center justify-center px-4 py-6 bg-zinc-100/80 dark:bg-black/80 backdrop-blur-xl overflow-y-auto">
-    <div class="w-full max-w-sm my-auto bg-white dark:bg-[#1e1e20] border border-zinc-200 dark:border-zinc-800 rounded-3xl shadow-2xl p-6 sm:p-8">
-        <div class="flex justify-center mb-4"><img src="/beast_ai.png" alt="" class="w-16 h-16 rounded-full shadow-md object-cover bg-black"></div>
-        <h2 class="text-2xl font-bold text-center text-zinc-900 dark:text-white mb-1">Welcome to Beast AI</h2>
-        <p class="text-sm text-center text-zinc-500 dark:text-zinc-400 mb-6 font-medium">Log in to continue</p>
+    <div class="gx-edge gx-spec w-full max-w-sm my-auto bg-white dark:bg-[#1e1e20] border border-zinc-200 dark:border-zinc-800 rounded-3xl shadow-2xl p-6 sm:p-8">
+        <button type="button" onclick="if(window.landingShow)landingShow()" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:underline -mt-2 mb-3">← Home</button>
+        <div class="flex justify-center mb-5"><img src="/beast_ai.png" alt="" class="w-14 h-14 rounded-full object-cover bg-black ring-1 ring-black/10 dark:ring-white/10"></div>
+        <h2 class="text-2xl font-semibold text-center text-zinc-900 dark:text-white mb-1">Welcome to <span class="gx-serif">Beast</span> AI</h2>
+        <p class="text-sm text-center text-zinc-500 dark:text-zinc-400 mb-7">Log in to continue</p>
 
         <div id="auth-step-choose" class="flex flex-col gap-3">
-            <button id="auth-google-btn" onclick="authGoogle()" class="w-full flex items-center justify-center gap-3 py-3.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#2a2a2d] text-zinc-900 dark:text-white font-bold hover:bg-zinc-50 dark:hover:bg-[#333337] transition active:scale-95">
+            <button id="auth-google-btn" onclick="authGoogle()" class="w-full flex items-center justify-center gap-3 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#2a2a2d] text-zinc-900 dark:text-white font-semibold hover:bg-zinc-50 dark:hover:bg-[#333337] transition active:scale-[.98]">
                 <svg class="w-5 h-5" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
                 Continue with Google
             </button>
-            <div class="flex items-center gap-3 text-xs font-bold text-zinc-400"><div class="flex-1 h-px bg-zinc-200 dark:bg-zinc-700"></div>OR<div class="flex-1 h-px bg-zinc-200 dark:bg-zinc-700"></div></div>
-            <button onclick="authShow('email')" class="w-full py-3.5 rounded-xl bg-zinc-900 hover:bg-black dark:bg-white text-white dark:text-black font-bold transition active:scale-95 shadow-lg">Continue with Email</button>
+            <div class="flex items-center gap-3 text-[11px] font-semibold tracking-widest text-zinc-400"><div class="flex-1 h-px bg-zinc-200 dark:bg-zinc-700"></div>OR<div class="flex-1 h-px bg-zinc-200 dark:bg-zinc-700"></div></div>
+            <button onclick="authShow('email')" class="w-full py-3 rounded-xl bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-semibold transition active:scale-[.98]">Continue with Email</button>
         </div>
 
         <div id="auth-step-email" class="hidden flex-col gap-3">
-            <p class="text-sm text-center text-zinc-500 dark:text-zinc-400 font-medium">Enter your email and we'll send you a secure sign-in link.</p>
-            <input id="auth-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" onkeydown="if(event.key==='Enter')authSendCode()" class="w-full bg-zinc-100 dark:bg-[#0e0e11] text-zinc-900 dark:text-white rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-zinc-400 font-medium">
-            <button id="auth-send-btn" onclick="authSendCode()" class="w-full py-3.5 rounded-xl bg-zinc-900 hover:bg-black dark:bg-white text-white dark:text-black font-bold transition active:scale-95 shadow-lg">Send sign-in link</button>
-            <button onclick="authShow('choose')" class="text-sm font-semibold text-zinc-500 dark:text-zinc-400 hover:underline">← Back</button>
+            <p class="text-sm text-center text-zinc-500 dark:text-zinc-400">Enter your email and we'll send you a secure sign-in link.</p>
+            <input id="auth-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" onkeydown="if(event.key==='Enter')authSendCode()" class="w-full bg-zinc-100 dark:bg-[#0e0e11] text-zinc-900 dark:text-white rounded-xl px-4 py-3 outline-none font-medium">
+            <button id="auth-send-btn" onclick="authSendCode()" class="w-full py-3 rounded-xl bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-semibold transition active:scale-[.98]">Send sign-in link</button>
+            <button onclick="authShow('choose')" class="text-sm font-medium text-zinc-500 dark:text-zinc-400 hover:underline">← Back</button>
         </div>
 
         <div id="auth-step-code" class="hidden flex-col gap-3">
-            <p class="text-sm text-center text-zinc-500 dark:text-zinc-400 font-medium">A secure sign-in link was sent to <b id="auth-email-shown" class="text-zinc-900 dark:text-white break-all"></b>.</p>
+            <p class="text-sm text-center text-zinc-500 dark:text-zinc-400">A secure sign-in link was sent to <b id="auth-email-shown" class="text-zinc-900 dark:text-white break-all"></b>.</p>
             <p class="text-sm text-center text-zinc-500 dark:text-zinc-400">Open the email on this device and click the link to finish signing in. Check your spam folder too.</p>
-            <button id="auth-resend-btn" onclick="authSendCode(true)" class="w-full py-3.5 rounded-xl bg-zinc-900 hover:bg-black dark:bg-white text-white dark:text-black font-bold transition active:scale-95 shadow-lg">Resend sign-in link</button>
-            <button onclick="authShow('email')" class="text-sm font-semibold text-zinc-500 dark:text-zinc-400 hover:underline">← Use a different email</button>
+            <button id="auth-resend-btn" onclick="authSendCode(true)" class="w-full py-3 rounded-xl bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-semibold transition active:scale-[.98]">Resend sign-in link</button>
+            <button onclick="authShow('email')" class="text-sm font-medium text-zinc-500 dark:text-zinc-400 hover:underline">← Use a different email</button>
         </div>
 
-        <p id="auth-msg" class="text-sm text-center font-semibold text-red-500 mt-3 min-h-[1.25rem]"></p>
+        <p id="auth-msg" class="text-sm text-center font-medium text-red-500 mt-3 min-h-[1.25rem]" role="status" aria-live="polite"></p>
 
         <div class="mt-4 pt-4 border-t border-zinc-200 dark:border-zinc-800 text-center">
-            <p class="text-sm text-zinc-500 dark:text-zinc-400 font-medium">Don't have an account? <button onclick="authShow('email')" class="font-bold text-zinc-900 dark:text-white underline">Sign up</button></p>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400">Don't have an account? <button onclick="authShow('email')" class="font-semibold text-zinc-900 dark:text-white underline underline-offset-4">Sign up</button></p>
             <p class="text-xs text-zinc-400 mt-1">It's free and takes 10 seconds.</p>
-            <button onclick="authGuest()" class="mt-3 text-sm font-bold text-zinc-600 dark:text-zinc-300 hover:underline">Use without an account</button>
+            <button onclick="authGuest()" class="mt-3 text-sm font-semibold text-zinc-600 dark:text-zinc-300 hover:underline">Use without an account</button>
         </div>
     </div>
 </div>
 
     <div id="bg-light-aurora"></div>
     <div id="aurora-container"></div>
+    <div class="gx-bg" aria-hidden="true"><div class="gx-orb gx-o1"></div><div class="gx-orb gx-o2"></div><div class="gx-orb gx-o3"></div><div class="gx-orb gx-o4"></div><div class="gx-grid"></div></div>
 
     <div id="name-modal" class="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center hidden backdrop-blur-md px-4 transition-opacity">
-        <div class="bg-white dark:bg-[#1e1e20] p-6 sm:p-8 rounded-3xl shadow-2xl max-w-sm w-full border border-zinc-200 dark:border-zinc-800">
-            <div class="flex justify-center mb-4"><img src="/beast_ai.png" class="w-16 h-16 rounded-full shadow-md object-cover bg-black"></div>
-            <h3 class="text-xl font-bold text-center text-zinc-900 dark:text-white mb-2">Initialize Beast AI</h3>
-            <p class="text-sm text-center text-zinc-500 dark:text-zinc-400 mb-6 font-medium">By what name shall the Beast address you?</p>
-            <input type="text" id="name-input" onkeydown="if(event.key === 'Enter') saveName()" class="w-full bg-zinc-100 dark:bg-[#0e0e11] text-zinc-900 dark:text-white border-none rounded-xl px-4 py-3.5 mb-6 outline-none focus:ring-2 focus:ring-zinc-400 font-semibold text-center" placeholder="Enter your name...">
-            <button onclick="saveName()" class="w-full bg-zinc-900 hover:bg-black dark:bg-white text-white dark:text-black font-bold py-3.5 rounded-xl transition-transform active:scale-95 shadow-lg">Confirm</button>
+        <div class="gx-edge bg-white dark:bg-[#1e1e20] p-6 sm:p-8 rounded-3xl shadow-2xl max-w-sm w-full border border-zinc-200 dark:border-zinc-800">
+            <div class="flex justify-center mb-4"><img src="/beast_ai.png" class="w-14 h-14 rounded-full object-cover bg-black ring-1 ring-black/10 dark:ring-white/10" alt=""></div>
+            <h3 class="text-xl font-semibold text-center text-zinc-900 dark:text-white mb-2">Initialize Beast AI</h3>
+            <p class="text-sm text-center text-zinc-500 dark:text-zinc-400 mb-6">By what name shall the Beast address you?</p>
+            <input type="text" id="name-input" onkeydown="if(event.key === 'Enter') saveName()" class="w-full bg-zinc-100 dark:bg-[#0e0e11] text-zinc-900 dark:text-white border-none rounded-xl px-4 py-3 mb-5 outline-none font-medium text-center" placeholder="Enter your name...">
+            <button onclick="saveName()" class="w-full bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-semibold py-3 rounded-xl transition-transform active:scale-[.98]">Confirm</button>
         </div>
     </div>
 
     <div id="settings-modal" class="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center hidden backdrop-blur-md px-4 transition-opacity">
-        <div class="bg-white dark:bg-[#1e1e20] p-6 sm:p-8 rounded-3xl shadow-2xl max-w-sm w-full border border-zinc-200 dark:border-zinc-800 relative">
-            <button onclick="closeSettings()" class="absolute top-4 right-4 text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <div class="gx-edge bg-white dark:bg-[#1e1e20] p-6 sm:p-8 rounded-3xl shadow-2xl max-w-sm w-full border border-zinc-200 dark:border-zinc-800 relative">
+            <button onclick="closeSettings()" aria-label="Close settings" class="absolute top-3 right-3 w-11 h-11 flex items-center justify-center rounded-full text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
             <div class="flex justify-center mb-4">
-                <div class="w-14 h-14 rounded-full bg-zinc-100 dark:bg-[#0e0e11] flex items-center justify-center text-zinc-600 dark:text-zinc-300 shadow-sm border border-zinc-200 dark:border-zinc-800"><i data-lucide="user" class="w-6 h-6"></i></div>
+                <div class="w-14 h-14 rounded-full bg-zinc-100 dark:bg-[#0e0e11] flex items-center justify-center text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800"><i data-lucide="user" class="w-6 h-6"></i></div>
             </div>
-            <h3 class="text-xl font-bold text-center text-zinc-900 dark:text-white mb-6">Settings</h3>
+            <h3 class="text-xl font-semibold text-center text-zinc-900 dark:text-white mb-6">Settings</h3>
             <div class="mb-6">
-                <label class="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2 pl-1">Your Name</label>
-                <input type="text" id="settings-name-input" onkeydown="if(event.key === 'Enter') saveSettings()" class="w-full bg-zinc-100 dark:bg-[#0e0e11] text-zinc-900 dark:text-white border-none rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-zinc-400 font-semibold" placeholder="Enter your name...">
+                <label for="settings-name-input" class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-widest mb-2 pl-1">Your Name</label>
+                <input type="text" id="settings-name-input" onkeydown="if(event.key === 'Enter') saveSettings()" class="w-full bg-zinc-100 dark:bg-[#0e0e11] text-zinc-900 dark:text-white border-none rounded-xl px-4 py-3 outline-none font-medium" placeholder="Enter your name...">
             </div>
-            <button onclick="saveSettings()" class="w-full bg-zinc-900 hover:bg-black dark:bg-white text-white dark:text-black font-bold py-3.5 rounded-xl transition-transform active:scale-95 shadow-lg">Save Changes</button>
+            <button onclick="saveSettings()" class="w-full bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-semibold py-3 rounded-xl transition-transform active:scale-[.98]">Save Changes</button>
         </div>
     </div>
 
     <div id="mobile-overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden backdrop-blur-sm transition-opacity pt-safe"></div>
 
-    <aside id="mobile-sidebar" class="fixed inset-y-0 left-0 w-72 bg-white/95 dark:bg-[#1e1e20]/95 backdrop-blur-xl z-50 transform -translate-x-full transition-transform duration-300 flex flex-col pt-safe lg:hidden border-r border-black/5 dark:border-white/5 pb-safe">
+    <aside id="mobile-sidebar" class="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-white/95 dark:bg-[#1e1e20]/95 z-50 transform -translate-x-full transition-transform duration-300 flex flex-col pt-safe lg:hidden border-r border-black/5 dark:border-white/5 pb-safe">
         <div class="flex items-center justify-between p-4 mb-2">
-            <button onclick="toggleMobileSidebar()" class="w-[44px] h-[44px] flex items-center justify-center text-zinc-800 dark:text-zinc-200 rounded-full hover:bg-black/5 dark:hover:bg-white/10"><i data-lucide="menu"></i></button>
-            <button onclick="startNewChat()" class="w-[44px] h-[44px] flex items-center justify-center text-zinc-800 dark:text-zinc-200 rounded-full hover:bg-black/5 dark:hover:bg-white/10"><i data-lucide="edit"></i></button>
+            <button onclick="toggleMobileSidebar()" aria-label="Close menu" class="w-[44px] h-[44px] flex items-center justify-center text-zinc-800 dark:text-zinc-200 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"><i data-lucide="menu"></i></button>
+            <button onclick="startNewChat()" aria-label="New chat" class="w-[44px] h-[44px] flex items-center justify-center text-zinc-800 dark:text-zinc-200 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"><i data-lucide="edit"></i></button>
         </div>
         <div class="flex-1 overflow-y-auto px-3 sidebar-scroll border-t border-black/5 dark:border-white/5 pt-4">
-            <div class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-2 pl-3">Recent</div>
+            <div class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2 pl-3">Recent</div>
             <nav id="history-list-mobile" class="space-y-1 font-medium"></nav>
         </div>
         <div class="p-3 border-t border-black/5 dark:border-white/5 flex flex-col gap-1">
-            <button onclick="authLogout()" class="auth-logout-btn flex items-center gap-3 p-3 w-full rounded-full text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10 transition text-zinc-800 dark:text-zinc-200"><i data-lucide="log-out"></i> <span class="auth-logout-text">Log out</span></button>
-            <button onclick="openSettings()" class="flex items-center gap-3 p-3 w-full rounded-full text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10 transition text-zinc-800 dark:text-zinc-200"><i data-lucide="settings"></i> <span>Settings</span></button>
-            <button onclick="toggleTheme()" class="flex items-center gap-3 p-3 w-full rounded-full text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10 transition text-zinc-800 dark:text-zinc-200"><i data-lucide="moon" id="theme-icon-mobile"></i> <span id="theme-text-mobile">Dark Mode</span></button>
-            <button onclick="clearUnpinned()" class="flex items-center gap-3 p-3 w-full rounded-full text-sm font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 mt-1 transition"><i data-lucide="trash-2"></i> Clear History</button>
+            <button onclick="authLogout()" class="auth-logout-btn flex items-center gap-3 p-3 w-full rounded-xl text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10 transition text-zinc-800 dark:text-zinc-200"><i data-lucide="log-out"></i> <span class="auth-logout-text">Log out</span></button>
+            <button onclick="openSettings()" class="flex items-center gap-3 p-3 w-full rounded-xl text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10 transition text-zinc-800 dark:text-zinc-200"><i data-lucide="settings"></i> <span>Settings</span></button>
+            <button onclick="toggleTheme()" class="flex items-center gap-3 p-3 w-full rounded-xl text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10 transition text-zinc-800 dark:text-zinc-200"><i data-lucide="moon" id="theme-icon-mobile"></i> <span id="theme-text-mobile">Dark Mode</span></button>
+            <button onclick="clearUnpinned()" class="flex items-center gap-3 p-3 w-full rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 mt-1 transition"><i data-lucide="trash-2"></i> Clear History</button>
         </div>
     </aside>
 
-    <aside id="desktop-sidebar" class="desktop-sidebar hidden lg:flex flex-col bg-white/80 dark:bg-[#1e1e20]/80 backdrop-blur-2xl border-r border-black/5 dark:border-white/5 z-40 h-full fixed left-0 top-0 py-4 group">
-        <div class="px-3 mb-8 flex items-center"><button onclick="toggleDesktopSidebar()" class="w-[44px] h-[44px] rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center flex-shrink-0 text-zinc-800 dark:text-zinc-200 transition-colors"><i data-lucide="menu"></i></button></div>
+    <aside id="desktop-sidebar" class="gx-edge desktop-sidebar hidden lg:flex flex-col bg-white/80 dark:bg-[#1e1e20]/80 border-r border-black/5 dark:border-white/5 z-40 h-full fixed left-0 top-0 py-4 group">
+        <div class="px-3 mb-8 flex items-center"><button onclick="toggleDesktopSidebar()" aria-label="Toggle sidebar" class="gx-toggle w-[44px] h-[44px] rounded-xl hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center flex-shrink-0 text-zinc-800 dark:text-zinc-200 transition-colors"><img src="/beast_ai.png" alt="" class="gx-logo"><i data-lucide="menu"></i></button></div>
         <div class="px-3 mb-6 flex flex-col gap-2">
             <button onclick="startNewChat()" class="sidebar-btn bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 transition-colors text-zinc-900 dark:text-white">
-                <div class="sidebar-icon"><i data-lucide="plus"></i></div><span class="nav-text text-sm font-bold ml-1">New chat</span>
+                <div class="sidebar-icon"><i data-lucide="plus"></i></div><span class="nav-text text-sm font-semibold ml-1">New chat</span>
             </button>
         </div>
         <div class="flex-1 overflow-y-auto px-3 sidebar-scroll">
-            <div class="nav-text text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-2 pl-3">Recent</div>
+            <div class="nav-text text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2 pl-3">Recent</div>
             <nav id="history-list-desktop" class="space-y-1 font-medium"></nav>
         </div>
         <div class="px-3 mt-4 pt-4 border-t border-black/5 dark:border-white/5 flex flex-col gap-2">
-            <button onclick="clearUnpinned()" class="sidebar-btn hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-red-600"><div class="sidebar-icon"><i data-lucide="trash-2"></i></div><span class="nav-text text-sm font-semibold ml-1">Clear All</span></button>
-            <button onclick="authLogout()" class="auth-logout-btn sidebar-btn hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-zinc-800 dark:text-zinc-200"><div class="sidebar-icon"><i data-lucide="log-out"></i></div><span class="nav-text text-sm font-semibold ml-1 auth-logout-text">Log out</span></button>
-            <button onclick="openSettings()" class="sidebar-btn hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-zinc-800 dark:text-zinc-200"><div class="sidebar-icon"><i data-lucide="settings"></i></div><span class="nav-text text-sm font-semibold ml-1">Settings</span></button>
-            <button onclick="toggleFullScreen()" class="sidebar-btn hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-zinc-800 dark:text-zinc-200"><div class="sidebar-icon"><i data-lucide="maximize" id="fs-icon-desktop"></i></div><span class="nav-text text-sm font-semibold ml-1" id="fs-text-desktop">Fullscreen</span></button>
-            <button onclick="toggleTheme()" class="sidebar-btn hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-zinc-800 dark:text-zinc-200"><div class="sidebar-icon"><i data-lucide="moon" id="theme-icon-desktop"></i></div><span class="nav-text text-sm font-semibold ml-1" id="theme-text-desktop">Dark Mode</span></button>
+            <button onclick="clearUnpinned()" class="sidebar-btn hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-red-600"><div class="sidebar-icon"><i data-lucide="trash-2"></i></div><span class="nav-text text-sm font-medium ml-1">Clear All</span></button>
+            <button onclick="authLogout()" class="auth-logout-btn sidebar-btn hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-zinc-800 dark:text-zinc-200"><div class="sidebar-icon"><i data-lucide="log-out"></i></div><span class="nav-text text-sm font-medium ml-1 auth-logout-text">Log out</span></button>
+            <button onclick="openSettings()" class="sidebar-btn hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-zinc-800 dark:text-zinc-200"><div class="sidebar-icon"><i data-lucide="settings"></i></div><span class="nav-text text-sm font-medium ml-1">Settings</span></button>
+            <button onclick="toggleFullScreen()" class="sidebar-btn hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-zinc-800 dark:text-zinc-200"><div class="sidebar-icon"><i data-lucide="maximize" id="fs-icon-desktop"></i></div><span class="nav-text text-sm font-medium ml-1" id="fs-text-desktop">Fullscreen</span></button>
+            <button onclick="toggleTheme()" class="sidebar-btn hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-zinc-800 dark:text-zinc-200"><div class="sidebar-icon"><i data-lucide="moon" id="theme-icon-desktop"></i></div><span class="nav-text text-sm font-medium ml-1" id="theme-text-desktop">Dark Mode</span></button>
         </div>
     </aside>
 
     <div id="main-content" class="main-content-shift flex-1 flex flex-col min-w-0 relative bg-transparent pt-safe z-10 h-full">
-        <header class="flex items-center px-4 py-2 lg:hidden relative z-10 bg-transparent flex-shrink-0">
-            <button onclick="toggleMobileSidebar()" class="w-[44px] h-[44px] flex items-center justify-center text-zinc-900 dark:text-white rounded-full"><i data-lucide="menu"></i></button>
+        <header class="flex items-center px-3 py-1 lg:hidden relative z-10 bg-transparent flex-shrink-0">
+            <button onclick="toggleMobileSidebar()" aria-label="Open menu" class="w-[44px] h-[44px] flex items-center justify-center text-zinc-900 dark:text-white rounded-xl"><i data-lucide="menu"></i></button>
             <h1 class="ml-2 text-lg font-black tracking-widest uppercase text-zinc-900 dark:text-white font-beast-logo">Beast</h1>
             <div class="flex-1"></div>
-            <button onclick="toggleFullScreen()" class="w-[44px] h-[44px] flex items-center justify-center text-zinc-900 dark:text-white rounded-full"><i data-lucide="maximize" id="fs-icon-mobile"></i></button>
+            <button onclick="toggleFullScreen()" aria-label="Toggle fullscreen" class="w-[44px] h-[44px] flex items-center justify-center text-zinc-900 dark:text-white rounded-xl"><i data-lucide="maximize" id="fs-icon-mobile"></i></button>
         </header>
-        
-        <main id="scroll-container" class="flex-1 overflow-y-auto px-4 sm:px-8 pb-36 sm:pb-48 custom-scrollbar relative z-10">
+
+        <main id="scroll-container" class="flex-1 overflow-y-auto px-4 sm:px-8 pb-40 sm:pb-48 custom-scrollbar relative z-10">
             <div class="max-w-3xl mx-auto space-y-8 mt-4 sm:mt-10">
-                <div id="welcome-box" class="w-full mx-auto text-center flex flex-col items-center justify-center mt-[12vh] sm:mt-[15vh]">
-                    <img src="/beast_ai.png" class="w-16 h-16 sm:w-20 sm:h-20 mb-6 object-cover rounded-full shadow-lg shadow-black/10 dark:shadow-white/5 animate-pulse bg-black" alt="Beast AI">
-                    <h2 id="greeting-text" class="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 pb-2 drop-shadow-md"></h2>
+                <div id="welcome-box" class="w-full mx-auto text-center flex flex-col items-center justify-center mt-[10vh] sm:mt-[14vh]">
+                    <img src="/beast_ai.png" class="w-14 h-14 sm:w-16 sm:h-16 mb-6 object-cover rounded-full bg-black" alt="Beast AI">
+                    <h2 id="greeting-text" class="text-3xl sm:text-5xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 pb-2"></h2>
+                    <div class="flex flex-wrap justify-center gap-2 mt-8 max-w-xl">
+                        <button type="button" class="suggest-chip gx-edge gx-spec" onclick="var i=document.getElementById('user-input');i.value='Explain a complex topic simply';checkInput();i.focus()"><i data-lucide="lightbulb"></i>Explain a topic</button>
+                        <button type="button" class="suggest-chip gx-edge gx-spec" onclick="var i=document.getElementById('user-input');i.value='Help me write code for ';checkInput();i.focus()"><i data-lucide="code-2"></i>Write code</button>
+                        <button type="button" class="suggest-chip gx-edge gx-spec" onclick="var i=document.getElementById('user-input');i.value='Draft a professional email about ';checkInput();i.focus()"><i data-lucide="pen-line"></i>Draft an email</button>
+                    </div>
                 </div>
                 <div id="chat-box" class="w-full space-y-2 hidden flex-col pb-10 py-4"></div>
             </div>
         </main>
     </div>
 
-    <!-- 🚀 FIXED PILL WRAPPER: Perfectly bounds to remaining screen width for true mx-auto centering -->
+    <!-- FLOATING COMPOSER -->
     <div id="pill-wrapper" class="pill-wrapper fixed bottom-0 z-30 pb-safe pointer-events-none right-0">
-        <div class="max-w-3xl mx-auto px-3 sm:px-4 pb-2 pt-4 pointer-events-auto">
-            
-            <div id="attachment-preview" class="hidden relative ml-4 mb-3 flex gap-2 overflow-x-auto custom-scrollbar max-w-full"></div>
-            
-            <div class="relative flex items-end w-full bg-white/95 dark:bg-[#1e1e20]/95 backdrop-blur-md rounded-[2rem] sm:rounded-[2.5rem] shadow-[0_4px_25px_rgb(0,0,0,0.12)] dark:shadow-[0_4px_25px_rgb(0,0,0,0.6)] p-1.5 sm:p-2 border border-zinc-200 dark:border-zinc-700/80">
-                
+        <div class="max-w-3xl mx-auto px-3 sm:px-4 pb-1 pt-8 pointer-events-auto">
+
+            <div id="attachment-preview" class="hidden relative mb-3 flex gap-2 overflow-x-auto custom-scrollbar max-w-full"></div>
+
+            <div id="composer" class="gx-edge gx-spec relative flex items-end w-full p-1.5 sm:p-2">
+
                 <div class="relative z-40 flex-shrink-0">
-                    <button id="attach-dropdown-btn" onclick="toggleAttachDropdown(event)" class="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors rounded-full mb-0.5 sm:mb-1">
+                    <button id="attach-dropdown-btn" onclick="toggleAttachDropdown(event)" aria-label="Attach or create" class="flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors mb-0.5">
                         <i data-lucide="plus" id="plus-icon" class="w-5 h-5 transition-transform duration-300"></i>
                     </button>
                     <div id="attach-dropdown-menu" class="absolute bottom-[calc(100%+0.8rem)] left-0 w-[230px] bg-white dark:bg-[#252528] border border-black/5 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden hidden flex-col transform origin-bottom-left transition-all p-1.5">
 <button onclick="document.getElementById('file-input').click(); toggleAttachDropdown(event);" class="w-full text-left px-3 py-2.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-colors flex items-center gap-3">
                             <i data-lucide="upload" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
-                            <span class="text-[14px] font-semibold text-zinc-900 dark:text-white">Upload file</span>
+                            <span class="text-[14px] font-medium text-zinc-900 dark:text-white">Upload file</span>
                         </button>
                         <button onclick="setGenMode('image'); toggleAttachDropdown(event);" class="w-full text-left px-3 py-2.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-colors flex items-center gap-3">
                             <i data-lucide="image" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
-                            <span class="text-[14px] font-semibold text-zinc-900 dark:text-white">Image Generation</span>
+                            <span class="text-[14px] font-medium text-zinc-900 dark:text-white">Image Generation</span>
                         </button>
                         <button onclick="setGenMode('video'); toggleAttachDropdown(event);" class="w-full text-left px-3 py-2.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-colors flex items-center gap-3">
                             <i data-lucide="video" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
-                            <span class="text-[14px] font-semibold text-zinc-900 dark:text-white">Video Generation</span>
+                            <span class="text-[14px] font-medium text-zinc-900 dark:text-white">Video Generation</span>
                         </button>
                         <button onclick="setGenMode('video-fast'); toggleAttachDropdown(event);" class="w-full text-left px-3 py-2.5 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-colors flex items-center gap-3">
                             <i data-lucide="zap" class="w-4 h-4 text-zinc-700 dark:text-zinc-300"></i>
-                            <span class="text-[14px] font-semibold text-zinc-900 dark:text-white">Video Generation Fast</span>
+                            <span class="text-[14px] font-medium text-zinc-900 dark:text-white">Video Generation Fast</span>
                         </button>
                     </div>
                 </div>
 
                 <input type="file" id="file-input" class="hidden" accept="image/*,application/pdf" multiple onchange="handleFile(this)">
-                <textarea id="user-input" rows="1" class="flex-1 min-w-0 bg-transparent border-none outline-none resize-none max-h-[140px] py-2 px-2 sm:py-2.5 sm:px-3 text-[15px] sm:text-base text-zinc-900 dark:text-white placeholder-zinc-500 font-medium leading-relaxed mb-0.5 sm:mb-1 overflow-y-hidden" placeholder="Ask Beast..." onkeydown="handleEnter(event)" oninput="checkInput()"></textarea>
-                
-                <div class="flex items-center gap-1 sm:gap-1.5 pr-1 flex-shrink-0 mb-[0.15rem] sm:mb-[0.30rem]">
+                <textarea id="user-input" aria-label="Message Beast" rows="1" class="flex-1 min-w-0 bg-transparent border-none outline-none resize-none max-h-[140px] py-2.5 px-2 sm:px-3 leading-relaxed mb-0.5 overflow-y-hidden" placeholder="Ask Beast..." onkeydown="handleEnter(event)" oninput="checkInput()"></textarea>
+
+                <div class="flex items-center gap-1 sm:gap-1.5 pr-0.5 flex-shrink-0 mb-0.5">
                     <div id="speed-selector-wrap" class="relative z-40">
-                        <button id="speed-dropdown-btn" onclick="toggleSpeedDropdown(event)" class="h-9 sm:h-10 flex items-center gap-1.5 px-3 bg-zinc-100 dark:bg-[#2e2e31] rounded-2xl hover:bg-zinc-200 dark:hover:bg-[#3a3a3d] transition-colors text-zinc-700 dark:text-zinc-300">
-                            <span id="current-speed-label" class="text-xs sm:text-sm font-semibold tracking-wide">Normal</span>
-                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-300" id="speed-chevron"></i>
+                        <button id="speed-dropdown-btn" onclick="toggleSpeedDropdown(event)" aria-label="Response speed" class="flex items-center gap-1.5 px-3 hover:bg-zinc-200 dark:hover:bg-[#3a3a3d] transition-colors text-zinc-700 dark:text-zinc-300">
+                            <span id="current-speed-label" class="text-xs sm:text-[13px] font-medium">Normal</span>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-300" id="speed-chevron"></i>
                         </button>
                         <div id="speed-dropdown-menu" class="absolute bottom-[calc(100%+0.8rem)] right-0 w-[200px] sm:w-[220px] bg-white dark:bg-[#252528] border border-black/5 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden hidden flex-col transform origin-bottom-right transition-all">
                             <button onclick="setSpeed('fast')" class="speed-option w-full text-left px-4 py-3 hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-start gap-3 relative" data-speed="fast">
                                 <div class="w-5 flex justify-center mt-0.5 check-icon text-zinc-900 dark:text-white opacity-0 transition-opacity"><i data-lucide="check" class="w-4 h-4"></i></div>
-                                <div><div class="text-[14px] font-bold text-zinc-900 dark:text-white leading-tight">Fast</div><div class="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 mt-0.5 leading-snug">Answers quickly</div></div>
+                                <div><div class="text-[14px] font-semibold text-zinc-900 dark:text-white leading-tight">Fast</div><div class="text-[12px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-snug">Answers quickly</div></div>
                             </button>
                             <div class="h-[1px] w-full bg-black/5 dark:bg-white/5"></div>
                             <button onclick="setSpeed('normal')" class="speed-option w-full text-left px-4 py-3 hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-start gap-3 relative" data-speed="normal">
                                 <div class="w-5 flex justify-center mt-0.5 check-icon text-zinc-900 dark:text-white opacity-100 transition-opacity"><i data-lucide="check" class="w-4 h-4"></i></div>
-                                <div><div class="text-[14px] font-bold text-zinc-900 dark:text-white leading-tight">Normal</div><div class="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 mt-0.5 leading-snug">Answers at a normal speed</div></div>
+                                <div><div class="text-[14px] font-semibold text-zinc-900 dark:text-white leading-tight">Normal</div><div class="text-[12px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-snug">Answers at a normal speed</div></div>
                             </button>
                             <div class="h-[1px] w-full bg-black/5 dark:bg-white/5"></div>
                             <button onclick="setSpeed('pro')" class="speed-option w-full text-left px-4 py-3 hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-start gap-3 relative" data-speed="pro">
                                 <div class="w-5 flex justify-center mt-0.5 check-icon text-zinc-900 dark:text-white opacity-0 transition-opacity"><i data-lucide="check" class="w-4 h-4"></i></div>
-                                <div><div class="text-[14px] font-bold text-zinc-900 dark:text-white leading-tight">PRO</div><div class="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 mt-0.5 leading-snug">Thinks for more time</div></div>
+                                <div><div class="text-[14px] font-semibold text-zinc-900 dark:text-white leading-tight">PRO</div><div class="text-[12px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-snug">Thinks for more time</div></div>
                             </button>
                         </div>
                     </div>
-                    <button id="mic-btn" onclick="toggleMic()" class="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors rounded-full flex-shrink-0" title="Dictate a message"><i data-lucide="mic" class="w-5 h-5"></i></button>
-                    <button id="send-btn" onclick="sendMessage()" class="hidden w-9 h-9 sm:w-10 sm:h-10 items-center justify-center bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black rounded-full transition-transform active:scale-95 shadow-sm flex-shrink-0"><i data-lucide="arrow-up" class="w-5 h-5"></i></button>
+                    <button id="mic-btn" onclick="toggleMic()" class="flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors flex-shrink-0" title="Dictate a message" aria-label="Dictate a message"><i data-lucide="mic" class="w-5 h-5"></i></button>
+                    <button id="send-btn" onclick="sendMessage()" aria-label="Send message" class="hidden w-10 h-10 items-center justify-center transition-transform active:scale-95 flex-shrink-0"><i data-lucide="arrow-up" class="w-5 h-5"></i></button>
                 </div>
             </div>
         </div>
@@ -1061,5 +1812,156 @@
     completeEmailLinkIfPresent();
 })();
 </script>
+<script>
+/* ============ WELCOME PAGE LOGIC (visual only; does not touch chat/auth internals) ============ */
+(() => {
+    const L = document.getElementById('landing'); if (!L) return;
+    const root = document.documentElement, gate = document.getElementById('auth-gate');
+    const $ = s => L.querySelector(s), $$ = s => Array.from(L.querySelectorAll(s));
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    L.classList.add('lp-js');
+    if (/Chrome\//.test(navigator.userAgent) && !/Edg\/|OPR\//.test(navigator.userAgent) || /Edg\//.test(navigator.userAgent)) L.classList.add('lp-refract');
+    try { if (window.lucide) lucide.createIcons(); } catch (_) {}
+
+    /* ---- build marquee + waveform ---- */
+    const items = [['message-square','Ask anything'],['image','Image generation'],['video','Video generation'],['mic','Live voice'],['file-text','PDF & photo analysis'],['gauge','Fast · Normal · PRO'],['code-2','Code & debug'],['shield-check','Auto-failover'],['history','Pin & rename chats'],['sparkles','Made in 2026']];
+    const track = $('#lp-track');
+    if (track) { const html = items.map(([i,t]) => `<span class="lp-chip lp-glass" style="--r:999px"><i data-lucide="${i}"></i>${t}</span>`).join(''); track.innerHTML = html + html + html; try { lucide.createIcons(); } catch (_) {} }
+    const wave = $('#lp-wave'); if (wave) wave.innerHTML = Array.from({ length: 34 }, (_, i) => `<span style="--i:${i}"></span>`).join('');
+
+    /* ---- state: show / leave / return ---- */
+    let raf = 0, active = false;
+    function setActive(on) {
+        active = on; if (gate) gate.inert = on;
+        if (on && !raf) loop(); if (!on) { cancelAnimationFrame(raf); raf = 0; }
+    }
+    function leave(x, y, after) {
+        const done = () => { root.classList.remove('show-landing'); setActive(false); if (typeof after === 'function') after(); };
+        if (!L.animate || reduce) return done();
+        const a = L.animate([{ clipPath: `circle(150% at ${x}px ${y}px)` }, { clipPath: `circle(0% at ${x}px ${y}px)` }], { duration: 800, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' });
+        if (gate) gate.inert = false;
+        a.onfinish = () => { root.classList.remove('show-landing'); setActive(false); a.cancel(); if (typeof after === 'function') after(); };
+    }
+    function enter() {
+        root.classList.add('show-landing'); setActive(true); L.scrollTop = 0;
+        if (L.animate && !reduce) L.animate([{ clipPath: `circle(0% at 50% 50%)` }, { clipPath: `circle(150% at 50% 50%)` }], { duration: 800, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    }
+    window.landingShow = enter;
+    $$('[data-enter]').forEach(b => b.addEventListener('click', e => { const r = b.getBoundingClientRect(); leave(r.left + r.width / 2, r.top + r.height / 2); }));
+    const guest = $('#lp-guest');
+    if (guest) guest.addEventListener('click', () => {
+        const r = guest.getBoundingClientRect();
+        try { if (typeof window.authGuest === 'function') window.authGuest(); } catch (_) {}
+        leave(r.left + r.width / 2, r.top + r.height / 2);
+    });
+    $$('[data-go]').forEach(b => b.addEventListener('click', () => { const t = document.getElementById(b.dataset.go); if (t) t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }));
+
+    /* ---- reveal on scroll ---- */
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); if (e.target.querySelector('[data-count]')) runCounters(e.target); } }), { root: L, threshold: .12, rootMargin: '0px 0px -6% 0px' }) : null;
+    $$('[data-r]').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+    function runCounters(scope) {
+        scope.querySelectorAll('[data-count]').forEach(el => {
+            const to = +el.dataset.count, suf = el.dataset.suffix || '', t0 = performance.now(), dur = 1500;
+            if (reduce || to === 0) { el.textContent = to + suf; return; }
+            (function tick(t) { const p = clamp((t - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - p, 4))); el.textContent = v + suf; if (p < 1) requestAnimationFrame(tick); })(t0);
+        });
+    }
+
+    /* ---- split story paragraph into words ---- */
+    const para = $('#lp-para'); let words = [];
+    if (para && !reduce) {
+        const text = para.textContent.trim().split(/\s+/);
+        para.innerHTML = text.map(w => `<span class="wd">${w}</span>`).join(' ');
+        para.classList.add('split'); words = Array.from(para.children);
+    }
+
+    /* ---- pointer effects ---- */
+    if (matchMedia('(hover: hover)').matches && !reduce) {
+        L.addEventListener('pointermove', e => {
+            const g = e.target.closest && e.target.closest('.lp-glass');
+            if (g) { const r = g.getBoundingClientRect(); g.style.setProperty('--mx', (e.clientX - r.left) + 'px'); g.style.setProperty('--my', (e.clientY - r.top) + 'px'); }
+            const c = e.target.closest && e.target.closest('.lp-card');
+            if (c) { const r = c.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; c.style.transform = `perspective(900px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 7).toFixed(2)}deg) translateZ(0)`; }
+        }, { passive: true });
+        L.addEventListener('pointerout', e => { const c = e.target.closest && e.target.closest('.lp-card'); if (c && !c.contains(e.relatedTarget)) c.style.transform = ''; });
+        $$('.lp-mag').forEach(b => {
+            b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${((e.clientX - r.left) / r.width - .5) * 12}px, ${((e.clientY - r.top) / r.height - .5) * 10}px)`; });
+            b.addEventListener('pointerleave', () => { b.style.transform = ''; });
+        });
+    }
+
+    /* ---- scroll-linked motion ---- */
+    const bar = $('#lp-progress'), nav = $('#lp-nav'), heroText = $('#lp-hero-text'), mock = $('#lp-mock');
+    const orbs = $$('.lp-orb-wrap'), sats = $$('.lp-sat'), wrap = $('#lp-stagewrap'), steps = $$('.lp-step'), layers = $$('.lp-layer');
+    let curStage = -1, lastLit = -1, lastSt = 0, mx = 0, vel = 0;
+    function frame() {
+        const st = L.scrollTop, h = L.clientHeight;
+        vel += (Math.abs(st - lastSt) - vel) * .12; lastSt = st;
+        bar.style.transform = `scaleX(${clamp(st / Math.max(1, L.scrollHeight - h))})`;
+        nav.classList.toggle('compact', st > 60);
+        if (!reduce) {
+            const p = clamp(st / (h * .9)), q = clamp(st / (h * .6));
+            heroText.style.transform = `translate3d(0,${(p * -60).toFixed(1)}px,0) scale(${(1 - p * .05).toFixed(3)})`;
+            heroText.style.opacity = (1 - p * 1.25).toFixed(3);
+            heroText.style.filter = p > .01 ? `blur(${(p * 12).toFixed(1)}px)` : 'none';
+            mock.style.transform = `perspective(1800px) rotateX(${(14 * (1 - q)).toFixed(2)}deg) translate3d(0,${(p * -30).toFixed(1)}px,0) scale(${(.94 + .06 * q).toFixed(3)})`;
+            orbs.forEach(o => o.style.setProperty('--py', (st * parseFloat(o.dataset.sp)).toFixed(1) + 'px'));
+            sats.forEach(s => { s.style.transform = `translate3d(0,${(-Math.min(st, h * 1.4) * parseFloat(s.dataset.sp) * 1.2).toFixed(1)}px,0)`; });
+            mx -= .55 + vel * .35; const tw = track.scrollWidth / 3; if (-mx > tw) mx += tw; track.style.transform = `translate3d(${mx.toFixed(1)}px,0,0)`;
+        }
+        /* pinned stage */
+        const r = wrap.getBoundingClientRect(), span = Math.max(1, r.height - h), sp = clamp(-r.top / span);
+        const idx = Math.min(3, Math.floor(sp * 4 + .0001)), local = clamp(sp * 4 - idx);
+        if (idx !== curStage) { curStage = idx; steps.forEach((s, i) => s.classList.toggle('on', i === idx)); layers.forEach((l, i) => l.classList.toggle('on', i === idx)); }
+        steps.forEach((s, i) => s.style.setProperty('--lp', i < idx ? 1 : i === idx ? local.toFixed(3) : 0));
+        /* story words */
+        if (words.length) {
+            const pr = para.getBoundingClientRect(), start = h * .88, end = h * .12 - pr.height * .35;
+            const prog = clamp((start - pr.top) / (start - end)), n = Math.round(prog * words.length);
+            if (n !== lastLit) { for (let i = 0; i < words.length; i++) words[i].classList.toggle('lit', i < n); lastLit = n; }
+        }
+    }
+    function loop() { frame(); raf = requestAnimationFrame(loop); }
+    if (root.classList.contains('show-landing')) setActive(true);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (active && !raf) loop(); });
+    $$('.lp-step').forEach(s => s.addEventListener('click', () => { const i = +s.dataset.i, r = wrap.getBoundingClientRect(), span = r.height - L.clientHeight; L.scrollTo({ top: L.scrollTop + r.top + span * ((i + .5) / 4), behavior: reduce ? 'auto' : 'smooth' }); }));
+
+    /* ---- hero mock: typing loop ---- */
+    const qEl = $('#lp-q'), aEl = $('#lp-a'), xEl = $('#lp-extra');
+    const scenes = [
+        { q: 'Plan a 3-day Goa trip under ₹15,000', a: 'Day 1 · North Goa: Baga, Fort Aguada, sunset at Chapora.\nDay 2 · Old Goa churches, Fontainhas, spice-farm lunch.\nDay 3 · Palolem beach and a slow last evening.\n\nEstimated total: ₹13,800 ✓' },
+        { q: 'Write a debounce function in Python', mono: true, a: 'def debounce(wait):\n    def deco(fn):\n        t = None\n        def run(*a, **k):\n            nonlocal t\n            if t: t.cancel()\n            t = Timer(wait, fn, a, k); t.start()\n        return run\n    return deco' },
+        { q: 'Generate: a glass whale above a neon city', a: 'Done — here\'s your image. 🎨', thumb: true }
+    ];
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    async function typeInto(el, text, speed) { for (let i = 1; i <= text.length; i++) { if (!active && root.classList.contains('show-landing') === false) return; el.textContent = text.slice(0, i); await sleep(speed + (Math.random() * speed * .6)); } }
+    async function demo() {
+        if (reduce) { const s = scenes[0]; qEl.textContent = s.q; aEl.textContent = s.a; return; }
+        let n = 0;
+        while (true) {
+            if (!root.classList.contains('show-landing')) { await sleep(1200); continue; }
+            const s = scenes[n++ % scenes.length];
+            qEl.style.opacity = 0; aEl.textContent = ''; xEl.innerHTML = ''; aEl.classList.toggle('mono', !!s.mono); aEl.classList.remove('lp-caret');
+            await sleep(500); qEl.textContent = ''; qEl.style.opacity = 1; await typeInto(qEl, s.q, 28);
+            aEl.classList.add('lp-caret'); aEl.innerHTML = '<span class="jumping-dots" style="display:inline-block;color:rgba(226,232,255,.6);padding:6px 0"><span></span><span></span><span></span></span>'; await sleep(900);
+            aEl.textContent = ''; await typeInto(aEl, s.a, 14);
+            if (s.thumb) xEl.innerHTML = '<div class="lp-thumb"></div>';
+            aEl.classList.remove('lp-caret'); await sleep(3200);
+        }
+    }
+    demo();
+})();
+</script>
+<script>
+/* Liquid-glass pointer highlight (visual only) */
+(() => {
+    if (matchMedia('(hover: none)').matches) return;
+    document.addEventListener('pointermove', e => {
+        const el = e.target.closest && e.target.closest('.gx-spec'); if (!el) return;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+})();
+</script>
 </body>
-</html>
