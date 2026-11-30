@@ -638,6 +638,67 @@
         .desktop-sidebar:not(:hover):not(.locked) #history-list-desktop { opacity: 0; visibility: hidden; }
         #history-list-desktop { transition: opacity .25s ease; }
         .desktop-sidebar:hover #history-list-desktop, .desktop-sidebar.locked #history-list-desktop { transition-delay: .1s; }
+
+        /* =====================================================================
+           PHONE / TOUCH — same look, GPU-light (fixes flashing + stretching)
+           ===================================================================== */
+        @media (max-width: 820px), (hover: none) and (pointer: coarse) {
+            /* stable viewport: stop layouts resizing when the URL bar / keyboard moves */
+            html, body { width: 100%; height: 100%; }
+            .lp-pin { height: 100svh !important; }
+
+            /* app background: one static gradient, no animated blurred blobs */
+            .gx-orb, .gx-grid { display: none !important; }
+            .gx-bg { background:
+                radial-gradient(120% 60% at 0% 0%, rgba(59,130,246,.45), transparent 60%),
+                radial-gradient(100% 50% at 100% 40%, rgba(34,211,238,.22), transparent 60%),
+                radial-gradient(90% 45% at 30% 100%, rgba(109,141,255,.28), transparent 60%),
+                var(--gx-bg) !important; }
+            body:not(.dark) .gx-bg { background:
+                radial-gradient(120% 60% at 0% 0%, rgba(96,140,255,.32), transparent 60%),
+                radial-gradient(100% 50% at 100% 45%, rgba(34,211,238,.20), transparent 60%),
+                radial-gradient(90% 45% at 30% 100%, rgba(251,191,119,.18), transparent 60%),
+                var(--gx-bg) !important; }
+            #welcome-box::before { animation: none !important; filter: blur(40px); opacity: .25; }
+
+            /* glass without live blur (solid-ish fills, inset ring edges) */
+            .gx-edge::before, .gx-spec::after { display: none !important; }
+            html body #mobile-sidebar, html body #attach-dropdown-menu, html body #speed-dropdown-menu,
+            html body #name-modal, html body #settings-modal, .suggest-chip,
+            html body #auth-gate > div { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+            html body #composer { -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important; background: var(--gx-fill-solid) !important; }
+            body:not(.dark) #composer { background: rgba(255,255,255,.88) !important; }
+            .suggest-chip { background: var(--gx-fill-solid); }
+            html body #name-modal { background: color-mix(in srgb, var(--gx-bg) 82%, transparent) !important; }
+            html body #auth-gate > div { background: linear-gradient(140deg, rgba(38,46,78,.92), rgba(12,14,24,.94)) !important; animation: none !important; }
+            #auth-gate::before { animation: none !important; filter: blur(50px); opacity: .35; }
+            #auth-gate::after { display: none; }
+            .gx-serif, .lp-h1 .lp-serif { animation: none !important; }
+            #welcome-box > * { animation-name: heroIn !important; }
+
+            /* welcome page: freeze the heavy layers, keep everything visible */
+            .lp-orb { animation: none !important; mix-blend-mode: normal !important; filter: blur(40px) !important; }
+            .lp-orb-wrap { transform: none !important; will-change: auto !important; }
+            .lp-grid, .lp-grain, .lp-drop, .lp-final-orb { animation: none !important; }
+            .lp-grain { display: none !important; }
+            #landing .lp-glass, #landing.lp-refract .lp-lens { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: linear-gradient(140deg, rgba(255,255,255,.12), rgba(255,255,255,.05) 45%, rgba(255,255,255,.08)); }
+            #landing .lp-nav { -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important; background: rgba(14,16,24,.72) !important; }
+            #landing .lp-glass::after { display: none; }
+            .lp-hero-text { filter: none !important; will-change: auto !important; }
+            .lp-mock { transform: none !important; will-change: auto !important; }
+            .lp-sat, .lp-card, .lp-track { will-change: auto !important; }
+            .lp-card { transform: none !important; }
+            #landing .lp-mag:not(:active) { transform: none !important; }
+            #landing.lp-js [data-r] { filter: none !important; transform: translateY(24px); }
+            #landing.lp-js [data-r].in { transform: none; }
+            .lp-layer { filter: none !important; }
+            .lp-art::after, .lp-art--vid, .lp-layer.on .lp-art--vid, .lp-layer.on .lp-art { animation: none !important; }
+            .lp-h1 .w { animation-name: lpFade !important; }
+        }
+
+        /* hidden phone menu must not cast its shadow onto the chat */
+        html body #mobile-sidebar.-translate-x-full { box-shadow: none !important; visibility: hidden; transition: transform .3s, visibility 0s .3s; }
+        html body #mobile-sidebar:not(.-translate-x-full) { visibility: visible; transition: transform .3s, visibility 0s; }
     </style>
 </head>
 <body class="flex h-[100dvh] w-full text-base">
