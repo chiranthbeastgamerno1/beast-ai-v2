@@ -1,0 +1,11 @@
+{
+  "name": "Beast AI",
+  "short_name": "Beast AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    { "src": "/beast_ai.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
