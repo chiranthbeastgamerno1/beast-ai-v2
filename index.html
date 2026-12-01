@@ -1317,7 +1317,7 @@ body.reduce-motion .gen-orbs i,body.reduce-motion .gen-sheen{animation:none!impo
         async function waitForMediaJob(initialData, msgId) {
             let job = initialData;
             const provider = String(job.provider || '');
-            const maxAttempts = ['apipass', 'magichour'].includes(String(provider).toLowerCase()) ? 120 : 45;
+            const maxAttempts = ['apipass', 'magichour', 'kie'].includes(String(provider).toLowerCase()) ? 180 : 45;
             for (let attempt = 0; attempt < maxAttempts; attempt++) {
                 const loader = document.getElementById(`loader-${msgId}`);
                 if (loader) {
