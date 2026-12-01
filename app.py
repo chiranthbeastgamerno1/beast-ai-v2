@@ -76,6 +76,24 @@ APIPASS_VEO_DEFAULT_DURATION = "8"
 APIPASS_GROK_FAST_DURATION = 6
 APIPASS_VEO_ALLOWED_DURATIONS = {"4", "6", "8"}
 
+# ---------------------------------------------------------------------------
+# Magic Hour video (https://docs.magichour.ai). The key lives ONLY in the
+# MAGICHOUR_API_KEY environment variable on Vercel / Render, never in the HTML.
+# VIDEO_PROVIDER = auto (Magic Hour first, API Pass as fallback) | magichour | apipass
+# ---------------------------------------------------------------------------
+MAGICHOUR_API_KEY = os.environ.get("MAGICHOUR_API_KEY", "").strip()
+MAGICHOUR_BASE_URL = os.environ.get("MAGICHOUR_BASE_URL", "https://api.magichour.ai").strip().rstrip("/")
+VIDEO_PROVIDER = os.environ.get("VIDEO_PROVIDER", "auto").strip().lower()
+if VIDEO_PROVIDER not in {"auto", "magichour", "apipass"}:
+    VIDEO_PROVIDER = "auto"
+# "default" lets Magic Hour pick for your plan (free plan: ltx-2.5, paid plans: kling-3.0).
+MAGICHOUR_VIDEO_MODEL = os.environ.get("MAGICHOUR_VIDEO_MODEL", "default").strip().lower() or "default"
+MAGICHOUR_FAST_MODEL = os.environ.get("MAGICHOUR_FAST_MODEL", "ltx-2.5").strip().lower() or "ltx-2.5"
+# Leave empty to use your plan's default (480p free, 720p paid). Examples: 480p, 720p, 1080p.
+MAGICHOUR_RESOLUTION = os.environ.get("MAGICHOUR_RESOLUTION", "").strip().lower()
+# Audio costs extra credits on some models, so it is off unless you turn it on.
+MAGICHOUR_AUDIO = os.environ.get("MAGICHOUR_AUDIO", "false").strip().lower() in {"1", "true", "yes", "on"}
+
 
 def _apipass_http_json(path: str, method: str = "GET", payload: dict[str, Any] | None = None, timeout: int = 25) -> dict[str, Any]:
     """Call API Pass with a server-side Bearer token."""
@@ -207,6 +225,157 @@ def _poll_apipass_video(task_id: str, mode: str = "video"):
     except Exception:
         app.logger.exception("Video status check failed")
         return jsonify({"reply": "Could not check video status. Please try again shortly. ⚠️", "error": True}), 200
+
+
+class MagicHourError(RuntimeError):
+    def __init__(self, status: int, detail: str):
+        super().__init__(f"Magic Hour HTTP {status}: {detail}")
+        self.status = status
+        self.detail = detail
+
+
+def _magichour_http_json(path: str, method: str = "GET", payload: dict[str, Any] | None = None, timeout: int = 25) -> dict[str, Any]:
+    """Call Magic Hour with the server-side Bearer token."""
+    if not MAGICHOUR_API_KEY:
+        raise RuntimeError("MAGICHOUR_API_KEY is missing from this deployment's environment variables. 🔑")
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {
+        "Authorization": f"Bearer {MAGICHOUR_API_KEY}",
+        "Accept": "application/json",
+        "User-Agent": USER_AGENT,
+    }
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(MAGICHOUR_BASE_URL + "/" + path.lstrip("/"), data=body, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            raw = response.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:600]
+        raise MagicHourError(exc.code, detail) from exc
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError("Magic Hour returned a non-JSON response.") from exc
+    if not isinstance(parsed, dict):
+        raise ValueError("Magic Hour returned an unexpected response format.")
+    return parsed
+
+
+def _start_magichour_video(prompt: str, mode: str, selected_duration: str | None = None):
+    """Create a Magic Hour text-to-video job. Returns (flask_response, None) or (None, reason)."""
+    clean_prompt = prompt.strip()[:4000]
+    if not clean_prompt:
+        return None, "empty prompt"
+    if mode == "video-fast":
+        model, duration = MAGICHOUR_FAST_MODEL, 4
+    else:
+        model = MAGICHOUR_VIDEO_MODEL
+        duration = int(selected_duration) if str(selected_duration) in {"4", "6", "8"} else 8
+    payload: dict[str, Any] = {
+        "name": "Beast AI video",
+        "end_seconds": float(duration),
+        "aspect_ratio": "16:9",
+        "style": {"prompt": clean_prompt},
+    }
+    if model != "default" and re.fullmatch(r"[a-z0-9.\-]{3,40}", model):
+        payload["model"] = model
+    if MAGICHOUR_RESOLUTION and re.fullmatch(r"(?:360p|480p|720p|1080p|4k)", MAGICHOUR_RESOLUTION):
+        payload["resolution"] = MAGICHOUR_RESOLUTION
+    if MAGICHOUR_AUDIO:
+        payload["audio"] = True
+    try:
+        submitted = _magichour_http_json("v1/text-to-video", method="POST", payload=payload, timeout=30)
+        project_id = submitted.get("id")
+        if not isinstance(project_id, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,180}", project_id):
+            raise RuntimeError("Magic Hour did not return a video ID.")
+        return (jsonify({
+            "media_pending": True,
+            "request_id": project_id,
+            "provider": "MAGICHOUR",
+            "mode": mode,
+            "media_type": "video",
+            "reply": "Generating video… 🎬",
+        }), 202), None
+    except MagicHourError as exc:
+        app.logger.error("Magic Hour submit failed: %s", exc)
+        if exc.status == 401:
+            return None, "key rejected"
+        if exc.status == 402 or "credit" in exc.detail.lower():
+            return None, "out of credits"
+        return None, f"HTTP {exc.status}"
+    except Exception as exc:
+        app.logger.exception("Magic Hour submit failed")
+        return None, str(exc)[:120]
+
+
+def _pick_magichour_download(downloads: Any) -> str | None:
+    """Prefer the MP4 in the downloads list, otherwise the first usable URL."""
+    items = downloads if isinstance(downloads, list) else [downloads]
+    urls = []
+    for item in items:
+        url = _find_media_url(item)
+        if url:
+            urls.append(url)
+    for url in urls:
+        if ".mp4" in url.lower().split("?")[0]:
+            return url
+    return urls[0] if urls else None
+
+
+def _poll_magichour_video(project_id: str, mode: str = "video"):
+    """Check a Magic Hour project and return the MP4 URL once it is complete."""
+    if not MAGICHOUR_API_KEY:
+        return jsonify({"reply": "Video generation is currently unavailable. Please try again later. ⚠️", "error": True}), 200
+    if not isinstance(project_id, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,180}", project_id):
+        return jsonify({"reply": "Could not check video status. Please start a new video. ⚠️", "error": True}), 400
+    pending = {
+        "media_pending": True,
+        "request_id": project_id,
+        "provider": "MAGICHOUR",
+        "mode": mode if mode in {"video", "video-fast"} else "video",
+        "media_type": "video",
+        "reply": "Generating video… 🎬",
+    }
+    try:
+        data = _magichour_http_json(f"v1/video-projects/{urllib.parse.quote(project_id, safe='')}", method="GET", timeout=25)
+        status = str(data.get("status") or "").strip().lower()
+        if status == "complete":
+            video_url = _pick_magichour_download(data.get("downloads")) or _find_media_url(data.get("download"))
+            if not video_url or not video_url.startswith("https://"):
+                return jsonify({"reply": "The video is ready, but its download link was not returned. Please try again. ⚠️", "error": True}), 200
+            return _media_response("video", video_url, "Beast AI", "Video generated successfully. 🎬 Download it soon, the link expires.")
+        if status in {"error", "canceled", "cancelled"}:
+            app.logger.error("Magic Hour video failed (id=%s): %s", project_id, data.get("error") or "unknown error")
+            return jsonify({"reply": "Video generation failed. Please try again. ⚠️", "error": True}), 200
+        pending["queue_status"] = status or "processing"
+        return jsonify(pending), 200
+    except MagicHourError as exc:
+        app.logger.error("Magic Hour status failed: %s", exc)
+        return jsonify({"reply": "Could not check video status. Please try again shortly. ⚠️", "error": True}), 200
+    except (urllib.error.URLError, TimeoutError, OSError):
+        # Temporary network blip: keep the job alive and let the browser poll again.
+        return jsonify(pending), 200
+    except Exception:
+        app.logger.exception("Magic Hour status check failed")
+        return jsonify({"reply": "Could not check video status. Please try again shortly. ⚠️", "error": True}), 200
+
+
+def _start_video(prompt: str, mode: str, selected_duration: str | None = None):
+    """Route video requests: Magic Hour first (when configured), API Pass as fallback."""
+    use_magichour = bool(MAGICHOUR_API_KEY) and VIDEO_PROVIDER in {"auto", "magichour"}
+    if use_magichour:
+        response, reason = _start_magichour_video(prompt, mode, selected_duration)
+        if response is not None:
+            return response
+        can_fallback = VIDEO_PROVIDER == "auto" and bool(APIPASS_API_KEY)
+        if not can_fallback:
+            messages = {
+                "key rejected": "Video generation is unavailable right now (provider key problem). ⚠️",
+                "out of credits": "Video credits are used up for now. Please try again later. ⚠️",
+            }
+            return jsonify({"reply": messages.get(reason or "", "Could not start video generation. Please try again. ⚠️"), "error": True}), 200
+    return _start_apipass_video(prompt, mode, selected_duration)
 
 
 USER_AGENT = (
@@ -754,6 +923,8 @@ def health_check():
         "target": APP_TARGET,
         "genai_installed": GENAI_AVAILABLE,
         "gemini_keys_configured": len(keys),
+        "magichour_configured": bool(MAGICHOUR_API_KEY),
+        "video_provider": VIDEO_PROVIDER,
         "models": {
             "gemini": GEMINI_MODEL,
             "gemini_live": "Groq Whisper transcription + browser speech output",
@@ -796,6 +967,8 @@ def media_status():
     mode = body.get("mode", "image")
     request_id = body.get("request_id", "")
     provider = str(body.get("provider", "")).strip().lower()
+    if provider == "magichour":
+        return _poll_magichour_video(request_id, mode)
     if provider in {"apipass", "api pass"}:
         return _poll_apipass_video(request_id, mode)
     return jsonify({"reply": "Unknown media provider. Start a new generation with the current Beast AI version. ⚠️", "error": True}), 400
@@ -880,7 +1053,7 @@ def chat():
             if not message:
                 return jsonify({"reply": "Describe the video clip you want to create. 🎬"}), 200
             # Use API Pass only for native Google Veo 3.1 video generation.
-            return _start_apipass_video(message, mode, request.form.get("video_duration") or body.get("video_duration"))
+            return _start_video(message, mode, request.form.get("video_duration") or body.get("video_duration"))
 
         ist = timezone(timedelta(hours=5, minutes=30))
         live_time = datetime.now(ist).strftime("%A, %d %B %Y, %I:%M %p IST")
