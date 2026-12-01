@@ -746,6 +746,67 @@
         }
         @media (min-width: 821px) { #landing .lp-topfade { display: none; } }
     </style>
+
+<style id="bs-patch-css">
+/* ---------- generated image: blur "creating" animation ---------- */
+.gen-img-box{position:relative;display:inline-block;max-width:100%;min-width:min(100%,300px);min-height:260px;border-radius:18px;overflow:hidden;background:#18181b;box-shadow:0 10px 30px -12px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.08)}
+.gen-img-box.is-placeholder{width:min(100%,360px);height:360px}
+.gen-img-box img{display:block;max-width:100%;height:auto;transition:filter 1.2s cubic-bezier(.16,1,.3,1),transform 1.2s cubic-bezier(.16,1,.3,1),opacity .9s ease;border-radius:0}
+.gen-img-box.is-loading img{width:100%;min-height:260px;filter:blur(36px) saturate(.5);transform:scale(1.15);opacity:.35;color:transparent}
+.gen-img-box:not(.is-loading){min-height:0;background:none}
+.gen-img-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:opacity .7s ease,visibility .7s}
+.gen-img-box:not(.is-loading) .gen-img-overlay{opacity:0;visibility:hidden}
+.gen-orbs{position:absolute;inset:0;overflow:hidden}
+.gen-orbs i{position:absolute;width:62%;aspect-ratio:1;border-radius:50%;filter:blur(42px);opacity:.8;animation:genFloat 4.8s ease-in-out infinite alternate}
+.gen-orbs i:nth-child(1){left:-12%;top:-14%;background:#6366f1}
+.gen-orbs i:nth-child(2){right:-14%;top:18%;background:#ec4899;animation-delay:-1.8s}
+.gen-orbs i:nth-child(3){left:18%;bottom:-20%;background:#06b6d4;animation-delay:-3.2s}
+@keyframes genFloat{from{transform:translate(0,0) scale(1)}to{transform:translate(20%,-16%) scale(1.3)}}
+.gen-sheen{position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.22) 50%,transparent 70%);background-size:250% 100%;animation:genSheen 2.2s linear infinite}
+@keyframes genSheen{from{background-position:150% 0}to{background-position:-100% 0}}
+.gen-label{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:13px;font-weight:600;letter-spacing:.03em;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.gen-label b{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;animation:genPulse 1.1s ease-in-out infinite}
+@keyframes genPulse{0%,100%{transform:scale(.6);opacity:.5}50%{transform:scale(1.2);opacity:1}}
+.gen-img-box.is-error .gen-orbs i,.gen-img-box.is-error .gen-sheen{animation:none;opacity:.2}
+
+/* ---------- pinned chats ---------- */
+.desktop-sidebar:not(:hover):not(.locked) #pinned-wrap-desktop{opacity:0;visibility:hidden}
+#pinned-wrap-desktop{transition:opacity .25s ease}
+.desktop-sidebar:hover #pinned-wrap-desktop,.desktop-sidebar.locked #pinned-wrap-desktop{transition-delay:.1s}
+
+/* ---------- settings ---------- */
+.bs-switch{position:relative;width:44px;height:26px;flex-shrink:0}
+.bs-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
+.bs-switch span{position:absolute;inset:0;border-radius:999px;background:#d4d4d8;transition:background .25s}
+.bs-switch span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .25s cubic-bezier(.16,1,.3,1),background .25s}
+.bs-switch input:checked+span{background:#18181b}
+.bs-switch input:checked+span::after{transform:translateX(18px)}
+body.dark .bs-switch span{background:#3f3f46}
+body.dark .bs-switch input:checked+span{background:#fafafa}
+body.dark .bs-switch input:checked+span::after{background:#18181b}
+.bs-scroll{scrollbar-width:thin}
+.bs-field{width:100%;background:#f4f4f5;color:#18181b;border:none;border-radius:12px;padding:12px 16px;outline:none;font-weight:500;font-size:14px}
+body.dark .bs-field{background:#0e0e11;color:#fff}
+.bs-label{display:block;font-size:11px;font-weight:600;color:#71717a;text-transform:uppercase;letter-spacing:.1em;margin:0 0 8px 4px}
+.bs-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 4px}
+.bs-row small{display:block;color:#71717a;font-size:12px;font-weight:400;margin-top:2px}
+.bs-sec{font-size:11px;font-weight:700;color:#a1a1aa;text-transform:uppercase;letter-spacing:.14em;margin:22px 0 6px 4px}
+.bs-btn2{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;font-weight:600;font-size:14px;background:#f4f4f5;color:#18181b;transition:transform .15s,background .2s}
+.bs-btn2:hover{background:#e4e4e7}.bs-btn2:active{transform:scale(.98)}
+body.dark .bs-btn2{background:#2a2a2d;color:#fff}body.dark .bs-btn2:hover{background:#333337}
+.bs-btn2.danger{color:#dc2626}
+#bs-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;z-index:300;padding:11px 20px;border-radius:999px;background:#18181b;color:#fff;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:all .35s cubic-bezier(.16,1,.3,1);pointer-events:none}
+body.dark #bs-toast{background:#fafafa;color:#18181b}
+#bs-toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- text size + reduce motion ---------- */
+html[data-font-size="sm"] #chat-box .prose{font-size:14px!important}
+html[data-font-size="sm"] #chat-box span.font-medium{font-size:14px!important}
+html[data-font-size="lg"] #chat-box .prose{font-size:18px!important}
+html[data-font-size="lg"] #chat-box span.font-medium{font-size:18px!important}
+body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+body.reduce-motion .gen-orbs i,body.reduce-motion .gen-sheen{animation:none!important}
+</style>
 </head>
 <body class="flex h-[100dvh] w-full text-base">
 <!-- ============ WELCOME PAGE (shown only when logged out) ============ -->
@@ -1010,17 +1071,71 @@
     </div>
 
     <div id="settings-modal" class="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center hidden backdrop-blur-md px-4 transition-opacity">
+        <div class="gx-edge bg-white dark:bg-[#1e1e20] rounded-3xl shadow-2xl max-w-md w-full max-h-[90vh] max-h-[90dvh] flex flex-col border border-zinc-200 dark:border-zinc-800 relative">
+            <button onclick="closeSettings()" aria-label="Close settings" class="absolute top-3 right-3 w-11 h-11 flex items-center justify-center rounded-full text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors z-10"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <div class="px-6 sm:px-8 pt-6 sm:pt-8 pb-3 flex-shrink-0">
+                <div class="flex justify-center mb-3"><div class="w-14 h-14 rounded-full bg-zinc-100 dark:bg-[#0e0e11] flex items-center justify-center text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800"><i data-lucide="settings" class="w-6 h-6"></i></div></div>
+                <h3 class="text-xl font-semibold text-center text-zinc-900 dark:text-white">Settings</h3>
+            </div>
+            <div class="flex-1 overflow-y-auto bs-scroll px-6 sm:px-8 pb-4 text-zinc-900 dark:text-white">
+                <div class="bs-sec" style="margin-top:8px">Profile</div>
+                <label for="settings-name-input" class="bs-label">Your name</label>
+                <input type="text" id="settings-name-input" maxlength="30" onkeydown="if(event.key === 'Enter') saveSettings()" class="bs-field" placeholder="Enter your name...">
+
+                <div class="bs-sec">Chat</div>
+                <label for="set-speed" class="bs-label">Default response speed</label>
+                <select id="set-speed" class="bs-field"><option value="fast">Fast</option><option value="normal">Normal</option><option value="pro">PRO (deep thinking)</option></select>
+                <div style="height:14px"></div>
+                <label for="set-video" class="bs-label">Default video length</label>
+                <select id="set-video" class="bs-field"><option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8">8 seconds</option></select>
+                <div style="height:14px"></div>
+                <label for="set-font" class="bs-label">Text size</label>
+                <select id="set-font" class="bs-field"><option value="sm">Small</option><option value="md">Default</option><option value="lg">Large</option></select>
+                <div style="height:14px"></div>
+                <label for="set-instructions" class="bs-label">Custom instructions</label>
+                <textarea id="set-instructions" rows="3" maxlength="500" class="bs-field" style="resize:none" placeholder="e.g. Keep answers short. Explain like I'm 15."></textarea>
+
+                <div class="bs-sec">Behaviour</div>
+                <div class="bs-row"><div><div class="text-sm font-semibold">Create images from chat</div><small>Say “draw a dragon” and Beast makes the image, no mode needed</small></div><label class="bs-switch"><input type="checkbox" id="set-autoimage"><span></span></label></div>
+                <div class="bs-row"><div><div class="text-sm font-semibold">Enter sends message</div><small>Off = Ctrl/Cmd + Enter sends, Enter adds a new line</small></div><label class="bs-switch"><input type="checkbox" id="set-enter"><span></span></label></div>
+                <div class="bs-row"><div><div class="text-sm font-semibold">Reduce animations</div><small>Calmer UI, saves battery on phones</small></div><label class="bs-switch"><input type="checkbox" id="set-motion"><span></span></label></div>
+
+                <div class="bs-sec">Your data</div>
+                <div class="flex flex-col gap-2">
+                    <button type="button" onclick="exportChats()" class="bs-btn2"><i data-lucide="download" class="w-4 h-4"></i> Export all chats</button>
+                    <button type="button" onclick="resetPrefs()" class="bs-btn2"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset settings</button>
+                    <button type="button" onclick="deleteAllChats()" class="bs-btn2 danger"><i data-lucide="trash-2" class="w-4 h-4"></i> Delete all chats (including pinned)</button>
+                </div>
+            </div>
+            <div class="px-6 sm:px-8 py-4 flex-shrink-0 border-t border-zinc-200 dark:border-zinc-800">
+                <button onclick="saveSettings()" class="w-full bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-semibold py-3 rounded-xl transition-transform active:scale-[.98]">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="rename-modal" class="fixed inset-0 bg-black/60 z-[110] flex items-center justify-center hidden backdrop-blur-md px-4 transition-opacity" onclick="if(event.target===this)closeRename()">
         <div class="gx-edge bg-white dark:bg-[#1e1e20] p-6 sm:p-8 rounded-3xl shadow-2xl max-w-sm w-full border border-zinc-200 dark:border-zinc-800 relative">
-            <button onclick="closeSettings()" aria-label="Close settings" class="absolute top-3 right-3 w-11 h-11 flex items-center justify-center rounded-full text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
-            <div class="flex justify-center mb-4">
-                <div class="w-14 h-14 rounded-full bg-zinc-100 dark:bg-[#0e0e11] flex items-center justify-center text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800"><i data-lucide="user" class="w-6 h-6"></i></div>
+            <button onclick="closeRename()" aria-label="Close" class="absolute top-3 right-3 w-11 h-11 flex items-center justify-center rounded-full text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <div class="flex justify-center mb-4"><div class="w-14 h-14 rounded-full bg-zinc-100 dark:bg-[#0e0e11] flex items-center justify-center text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800"><i data-lucide="pencil" class="w-6 h-6"></i></div></div>
+            <h3 class="text-xl font-semibold text-center text-zinc-900 dark:text-white mb-6">Rename chat</h3>
+            <label for="rename-input" class="bs-label">Chat name</label>
+            <input type="text" id="rename-input" maxlength="80" onkeydown="if(event.key==='Enter')confirmRename();if(event.key==='Escape')closeRename()" class="bs-field" placeholder="Give this chat a name...">
+            <div class="flex gap-3 mt-6">
+                <button onclick="closeRename()" class="flex-1 py-3 rounded-xl font-semibold bg-zinc-100 hover:bg-zinc-200 dark:bg-[#2a2a2d] dark:hover:bg-[#333337] text-zinc-900 dark:text-white transition-transform active:scale-[.98]">Cancel</button>
+                <button onclick="confirmRename()" class="flex-1 py-3 rounded-xl font-semibold bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black transition-transform active:scale-[.98]">Save</button>
             </div>
-            <h3 class="text-xl font-semibold text-center text-zinc-900 dark:text-white mb-6">Settings</h3>
-            <div class="mb-6">
-                <label for="settings-name-input" class="block text-[11px] font-semibold text-zinc-500 uppercase tracking-widest mb-2 pl-1">Your Name</label>
-                <input type="text" id="settings-name-input" onkeydown="if(event.key === 'Enter') saveSettings()" class="w-full bg-zinc-100 dark:bg-[#0e0e11] text-zinc-900 dark:text-white border-none rounded-xl px-4 py-3 outline-none font-medium" placeholder="Enter your name...">
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="fixed inset-0 bg-black/60 z-[120] flex items-center justify-center hidden backdrop-blur-md px-4 transition-opacity" onclick="if(event.target===this)resolveConfirm(false)">
+        <div class="gx-edge bg-white dark:bg-[#1e1e20] p-6 sm:p-8 rounded-3xl shadow-2xl max-w-sm w-full border border-zinc-200 dark:border-zinc-800 text-center">
+            <div class="flex justify-center mb-4"><div class="w-14 h-14 rounded-full bg-zinc-100 dark:bg-[#0e0e11] flex items-center justify-center text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800"><i data-lucide="trash-2" class="w-6 h-6"></i></div></div>
+            <h3 id="confirm-title" class="text-xl font-semibold text-zinc-900 dark:text-white mb-2">Are you sure?</h3>
+            <p id="confirm-text" class="text-sm text-zinc-500 dark:text-zinc-400 mb-6"></p>
+            <div class="flex gap-3">
+                <button onclick="resolveConfirm(false)" class="flex-1 py-3 rounded-xl font-semibold bg-zinc-100 hover:bg-zinc-200 dark:bg-[#2a2a2d] dark:hover:bg-[#333337] text-zinc-900 dark:text-white transition-transform active:scale-[.98]">Cancel</button>
+                <button id="confirm-ok" onclick="resolveConfirm(true)" class="flex-1 py-3 rounded-xl font-semibold bg-red-600 hover:bg-red-700 text-white transition-transform active:scale-[.98]">Delete</button>
             </div>
-            <button onclick="saveSettings()" class="w-full bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-semibold py-3 rounded-xl transition-transform active:scale-[.98]">Save Changes</button>
         </div>
     </div>
 
@@ -1032,6 +1147,10 @@
             <button onclick="startNewChat()" aria-label="New chat" class="w-[44px] h-[44px] flex items-center justify-center text-zinc-800 dark:text-zinc-200 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"><i data-lucide="edit"></i></button>
         </div>
         <div class="flex-1 overflow-y-auto px-3 sidebar-scroll border-t border-black/5 dark:border-white/5 pt-4">
+            <div id="pinned-wrap-mobile" class="hidden mb-4">
+                <div class="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2 pl-3"><i data-lucide="pin" class="w-3 h-3"></i>Pinned</div>
+                <nav id="pinned-list-mobile" class="space-y-1 font-medium"></nav>
+            </div>
             <div class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2 pl-3">Recent</div>
             <nav id="history-list-mobile" class="space-y-1 font-medium"></nav>
         </div>
@@ -1051,6 +1170,10 @@
             </button>
         </div>
         <div class="flex-1 overflow-y-auto px-3 sidebar-scroll">
+            <div id="pinned-wrap-desktop" class="hidden mb-4">
+                <div class="nav-text flex items-center gap-1.5 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2 pl-3"><i data-lucide="pin" class="w-3 h-3"></i>Pinned</div>
+                <nav id="pinned-list-desktop" class="space-y-1 font-medium"></nav>
+            </div>
             <div class="nav-text text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2 pl-3">Recent</div>
             <nav id="history-list-desktop" class="space-y-1 font-medium"></nav>
         </div>
@@ -1058,7 +1181,6 @@
             <button onclick="clearUnpinned()" class="sidebar-btn hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-red-600"><div class="sidebar-icon"><i data-lucide="trash-2"></i></div><span class="nav-text text-sm font-medium ml-1">Clear All</span></button>
             <button onclick="authLogout()" class="auth-logout-btn sidebar-btn hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-zinc-800 dark:text-zinc-200"><div class="sidebar-icon"><i data-lucide="log-out"></i></div><span class="nav-text text-sm font-medium ml-1 auth-logout-text">Log out</span></button>
             <button onclick="openSettings()" class="sidebar-btn hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-zinc-800 dark:text-zinc-200"><div class="sidebar-icon"><i data-lucide="settings"></i></div><span class="nav-text text-sm font-medium ml-1">Settings</span></button>
-            <button onclick="toggleFullScreen()" class="sidebar-btn hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-zinc-800 dark:text-zinc-200"><div class="sidebar-icon"><i data-lucide="maximize" id="fs-icon-desktop"></i></div><span class="nav-text text-sm font-medium ml-1" id="fs-text-desktop">Fullscreen</span></button>
             <button onclick="toggleTheme()" class="sidebar-btn hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-zinc-800 dark:text-zinc-200"><div class="sidebar-icon"><i data-lucide="moon" id="theme-icon-desktop"></i></div><span class="nav-text text-sm font-medium ml-1" id="theme-text-desktop">Dark Mode</span></button>
         </div>
     </aside>
@@ -1068,7 +1190,6 @@
             <button onclick="toggleMobileSidebar()" aria-label="Open menu" class="w-[44px] h-[44px] flex items-center justify-center text-zinc-900 dark:text-white rounded-xl"><i data-lucide="menu"></i></button>
             <h1 class="ml-2 text-lg font-black tracking-widest uppercase text-zinc-900 dark:text-white font-beast-logo">Beast</h1>
             <div class="flex-1"></div>
-            <button onclick="toggleFullScreen()" aria-label="Toggle fullscreen" class="w-[44px] h-[44px] flex items-center justify-center text-zinc-900 dark:text-white rounded-xl"><i data-lucide="maximize" id="fs-icon-mobile"></i></button>
         </header>
 
         <main id="scroll-container" class="flex-1 overflow-y-auto px-4 sm:px-8 pb-40 sm:pb-48 custom-scrollbar relative z-10">
@@ -1229,12 +1350,12 @@
         function renderMarkdown(text) {
             // Generated images get a dedicated download control immediately below the image.
             const sourceText = String(text || "").replace(/!\[([^\]]*)\]\(<?(https?:\/\/[^\s)>]+|\/api\/media\/image\?[^\s)>]+)>?\)/g,
-                (_, alt, url) => `<figure class="generated-image-wrap my-4 flex flex-col items-start gap-3"><img src="${escapeHTML(url)}" alt="${escapeHTML(alt || 'Generated image')}" class="max-w-full h-auto rounded-xl shadow-md border border-black/5 dark:border-white/10" loading="lazy"><a href="${escapeHTML(url)}" download="beast-ai-generated-image.png" target="_blank" rel="noopener noreferrer" class="generated-image-download inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black text-sm font-semibold transition-colors"><i data-lucide="download" class="w-4 h-4"></i> Download image</a></figure>`);
+                (_, alt, url) => `<figure class="generated-image-wrap my-4 flex flex-col items-start gap-3">${genImageBoxHTML(`<img src="${escapeHTML(url)}" alt="${escapeHTML(alt || "Generated image")}" crossorigin="anonymous" decoding="async" class="max-w-full h-auto">`)}<button type="button" data-img-url="${escapeHTML(url)}" class="generated-image-download inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black text-sm font-semibold transition-colors"><i data-lucide="download" class="w-4 h-4"></i> Download image</button></figure>`);
             const html = marked.parse(processMedia(sourceText));
             if (window.DOMPurify) {
                 return window.DOMPurify.sanitize(html, {
                     ADD_TAGS: ["video", "source", "figure", "img", "i"],
-                    ADD_ATTR: ["controls", "playsinline", "preload", "autoplay", "loop", "src", "alt", "loading", "download", "target", "rel", "class", "data-lucide"]
+                    ADD_ATTR: ["controls", "playsinline", "preload", "autoplay", "loop", "src", "alt", "loading", "download", "target", "rel", "class", "data-lucide", "crossorigin", "decoding", "data-img-url", "type"]
                 });
             }
             return `<p>${escapeHTML(sourceText).replace(/\n/g, "<br>")}</p>`;
@@ -1303,8 +1424,6 @@
             recognition.onerror = () => { stopMicUI(); }; recognition.onend = () => { stopMicUI(); inputField.focus(); }; recognition.start();
         }
         function stopMicUI() { isRecording = false; document.getElementById('mic-btn').innerHTML = '<i data-lucide="mic" class="w-5 h-5"></i>'; lucide.createIcons(); }
-        function toggleFullScreen() { if (!document.fullscreenElement) { document.documentElement.requestFullscreen().catch(() => {}); } else { if (document.exitFullscreen) { document.exitFullscreen(); } } }
-        document.addEventListener('fullscreenchange', () => { const isFS = !!document.fullscreenElement; document.getElementById('fs-icon-mobile').setAttribute('data-lucide', isFS ? 'minimize' : 'maximize'); document.getElementById('fs-icon-desktop').setAttribute('data-lucide', isFS ? 'minimize' : 'maximize'); document.getElementById('fs-text-desktop').innerText = isFS ? 'Exit Fullscreen' : 'Fullscreen'; lucide.createIcons(); });
 
         let isSpeedMenuOpen = false;
         function toggleSpeedDropdown(e) {
@@ -1495,20 +1614,12 @@
 
         function initName() { if (!userName) { document.getElementById('name-modal').classList.remove('hidden'); setTimeout(() => document.getElementById('name-input').focus(), 100); } else { setGreeting(); } }
         function saveName() { const input = document.getElementById('name-input').value.trim(); if (input) { userName = input.toUpperCase(); localStorage.setItem('beast-username', userName); document.getElementById('name-modal').classList.add('hidden'); setGreeting(); } }
-        function openSettings() { document.getElementById('settings-name-input').value = userName || ""; document.getElementById('settings-modal').classList.remove('hidden'); setTimeout(() => document.getElementById('settings-name-input').focus(), 100); if(window.innerWidth < 1024) { document.getElementById('mobile-sidebar').classList.add('-translate-x-full'); document.getElementById('mobile-overlay').classList.add('hidden'); } }
-        function closeSettings() { document.getElementById('settings-modal').classList.add('hidden'); }
-        function saveSettings() { const input = document.getElementById('settings-name-input').value.trim(); if (input) { userName = input.toUpperCase(); localStorage.setItem('beast-username', userName); setGreeting(); closeSettings(); } }
         function setGreeting() { const nameToUse = userName || "MASTER"; const greetings = [`Ask away, ${nameToUse}!`, `The mic is yours, ${nameToUse}`, `Your move, ${nameToUse}!`]; document.getElementById('greeting-text').innerText = greetings[Math.floor(Math.random() * greetings.length)]; }
         function initDesktopSidebar() { const sb = document.getElementById('desktop-sidebar'); const main = document.getElementById('main-content'); const pill = document.getElementById('pill-wrapper'); if (isDesktopSidebarLocked) { sb.classList.add('locked'); main.classList.add('locked'); pill.classList.add('locked'); } else { sb.classList.remove('locked'); main.classList.remove('locked'); pill.classList.remove('locked'); } }
         function toggleDesktopSidebar() { isDesktopSidebarLocked = !isDesktopSidebarLocked; localStorage.setItem('beast-sidebar-locked', isDesktopSidebarLocked); initDesktopSidebar(); }
         function toggleTheme() { document.body.classList.toggle('dark'); const isDark = document.body.classList.contains('dark'); localStorage.setItem('beast-theme', isDark ? 'dark' : 'light'); document.getElementById('theme-icon-mobile').setAttribute('data-lucide', isDark ? 'sun' : 'moon'); document.getElementById('theme-text-mobile').innerText = isDark ? 'Light Mode' : 'Dark Mode'; document.getElementById('theme-icon-desktop').setAttribute('data-lucide', isDark ? 'sun' : 'moon'); document.getElementById('theme-text-desktop').innerText = isDark ? 'Light Mode' : 'Dark Mode'; lucide.createIcons(); }
         function toggleMobileSidebar() { const sb = document.getElementById('mobile-sidebar'); const overlay = document.getElementById('mobile-overlay'); sb.classList.toggle('-translate-x-full'); overlay.classList.toggle('hidden'); }
-        function handleEnter(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
         
-        function loadHistory() { const keys = Object.keys(localStorage).filter(k => k.startsWith('BeastSession_')).sort().reverse(); const mobileList = document.getElementById('history-list-mobile'); const desktopList = document.getElementById('history-list-desktop'); mobileList.innerHTML = ''; desktopList.innerHTML = ''; keys.forEach(id => { const session = JSON.parse(localStorage.getItem(id)); const preview = session.title || session.messages?.[0]?.message || "Manifestation"; const isCurrent = id === currentSessionId; const html = `<div class="sidebar-btn group p-0 hover:bg-black/5 dark:hover:bg-white/10 transition-colors whitespace-nowrap overflow-hidden ${isCurrent ? 'bg-black/5 dark:bg-white/10' : ''}"><div class="flex items-center flex-1 overflow-hidden h-full w-full" onclick="loadSession('${id}')"><div class="sidebar-icon text-zinc-500 flex-shrink-0"><i data-lucide="message-square" class="w-4 h-4"></i></div><div class="text-sm truncate nav-text text-zinc-900 dark:text-white font-semibold flex-1 text-left ml-1">${escapeHTML(preview)}</div></div><div class="flex items-center flex-shrink-0 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity pr-3 z-10 gap-1 nav-text"><button onclick="renameSession('${id}', event)" class="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors rounded-full hover:bg-black/5 dark:hover:bg-white/10"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button onclick="togglePin('${id}', event)" class="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors rounded-full hover:bg-black/5 dark:hover:bg-white/10"><i data-lucide="pin" class="w-3.5 h-3.5 ${session.pinned ? 'fill-current text-zinc-900 dark:text-white lg:opacity-100' : ''}"></i></button></div></div>`; mobileList.insertAdjacentHTML('beforeend', html); desktopList.insertAdjacentHTML('beforeend', html); }); lucide.createIcons(); }
-        function renameSession(id, e) { e.stopPropagation(); const session = JSON.parse(localStorage.getItem(id)); const currentName = session.title || session.messages?.[0]?.message || "Manifestation"; const newName = prompt("Rename this chat:", currentName); if (newName !== null && newName.trim() !== "") { session.title = newName.trim(); localStorage.setItem(id, JSON.stringify(session)); loadHistory(); } }
-        function clearUnpinned() { if(!confirm("Clear all history?")) return; const keys = Object.keys(localStorage).filter(k => k.startsWith('BeastSession_')); keys.forEach(id => { const s = JSON.parse(localStorage.getItem(id)); if(!s.pinned) localStorage.removeItem(id); }); startNewChat(); loadHistory(); }
-        function togglePin(id, e) { e.stopPropagation(); const s = JSON.parse(localStorage.getItem(id)); s.pinned = !s.pinned; localStorage.setItem(id, JSON.stringify(s)); loadHistory(); }
         function loadSession(id) {
             currentSessionId = id; freshChatLiveEligible = false; currentMode = 'chat';
             document.getElementById('user-input').value = ''; document.getElementById('user-input').placeholder = 'Ask Beast...';
@@ -1587,7 +1698,8 @@
             chatBox.insertAdjacentHTML('beforeend', userHtml);
             
             const msgId = Date.now();
-            let loaderHTML = `<div id="loader-${msgId}" class="pl-[2.7rem] sm:pl-[3.2rem]"><div class="jumping-dots text-zinc-500 dark:text-zinc-400 py-2"><span></span><span></span><span></span></div></div>`; 
+            const wantsImage = (currentMode === 'image') || (currentMode === 'chat' && P().autoImage && attachedFiles.length === 0 && looksLikeImageRequest(msg));
+            let loaderHTML = wantsImage ? `<div id="loader-${msgId}" class="pl-[2.7rem] sm:pl-[3.2rem]">${genImageBoxHTML('')}</div>` : `<div id="loader-${msgId}" class="pl-[2.7rem] sm:pl-[3.2rem]"><div class="jumping-dots text-zinc-500 dark:text-zinc-400 py-2"><span></span><span></span><span></span></div></div>`; 
             
             // 🚀 FIXED: Added "animate-msg" class to Beast's container
             const beastHtml = `<div id="beast-wrap-${msgId}" class="flex flex-col items-start w-full max-w-[90%] mb-6 animate-msg"><div class="flex items-center gap-3 mb-2"><img src="/beast_ai.png" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shadow-sm bg-black"><span class="text-[13px] font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wide drop-shadow-md">Beast AI</span></div>${loaderHTML}<div id="beast-box-${msgId}" class="pl-[2.7rem] sm:pl-[3.2rem] w-full hidden"><div class="prose dark:prose-invert prose-sm sm:prose-base leading-relaxed break-words w-full max-w-none text-zinc-900 dark:text-zinc-100"></div></div></div>`;
@@ -1600,6 +1712,8 @@
             formData.append('mode', currentMode); 
             formData.append('speed', currentSpeed);
             formData.append('video_duration', videoDuration);
+            formData.append('auto_image', P().autoImage ? '1' : '0');
+            if (P().instructions) formData.append('custom_instructions', P().instructions);
             
             // Older/corrupt saved sessions must not break the request before its try/catch.
             let session = { pinned: false, messages: [] };
@@ -1722,6 +1836,254 @@
         }
         function removeSpecificAttachment(index) { attachedFiles.splice(index, 1); renderAttachmentPreviews(); }
         function clearAllAttachments() { attachedFiles = []; document.getElementById('file-input').value = ''; renderAttachmentPreviews(); }
+
+        /* =====================  BEAST PATCH: prefs, pins, dialogs, images  ===================== */
+        var PREF_DEFAULTS = { speed: 'normal', video: '8', autoImage: true, enterToSend: true, fontSize: 'md', reduceMotion: false, instructions: '' };
+        var _prefs = null;
+        function P() { if (!_prefs) { try { _prefs = Object.assign({}, PREF_DEFAULTS, JSON.parse(localStorage.getItem('beast-prefs') || '{}')); } catch (e) { _prefs = Object.assign({}, PREF_DEFAULTS); } } return _prefs; }
+        function savePrefs() { try { localStorage.setItem('beast-prefs', JSON.stringify(P())); } catch (e) {} }
+        function applyPrefs() {
+            document.documentElement.setAttribute('data-font-size', P().fontSize || 'md');
+            document.body.classList.toggle('reduce-motion', !!P().reduceMotion);
+        }
+        function showToast(text) {
+            let t = document.getElementById('bs-toast');
+            if (!t) { t = document.createElement('div'); t.id = 'bs-toast'; document.body.appendChild(t); }
+            t.textContent = text; t.classList.add('show');
+            clearTimeout(showToast._t); showToast._t = setTimeout(() => t.classList.remove('show'), 2200);
+        }
+        function initBeastExtras() {
+            applyPrefs();
+            try { if (['fast', 'normal', 'pro'].includes(P().speed)) setSpeed(P().speed); } catch (e) {}
+            videoDuration = ['4', '6', '8'].includes(String(P().video)) ? String(P().video) : '8';
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initBeastExtras); else initBeastExtras();
+
+        /* ---- image intent (mirrors the backend regex) ---- */
+        var _IMG_NOUN = '(?:images?|pictures?|photos?|photographs?|pics?|illustrations?|artworks?|wallpapers?|logos?|posters?|portraits?|paintings?|drawings?|sketch(?:es)?|renders?|avatars?|icons?|thumbnails?|banners?|cartoons?|anime|digital art|concept art|fan art)';
+        var _IMG_VERB = '(?:generate|create|make|draw|paint|design|render|produce|imagine|sketch|illustrate|show me|give me|get me|build me|craft)';
+        var _IMG_PATTERNS = [
+            new RegExp('\\b' + _IMG_VERB + '\\b[^.?!\\n]{0,60}?\\b' + _IMG_NOUN + '\\b', 'i'),
+            new RegExp('^\\s*(?:an?\\s+|the\\s+)?' + _IMG_NOUN + '\\s+of\\b', 'i'),
+            /^\s*(?:please\s+)?(?:draw|paint|sketch|illustrate)\s+(?:me\s+)?(?:an?|the|my|some)\b/i
+        ];
+        var _IMG_BLOCK = /\b(?:code|coding|script|program|function|python|javascript|java|html|css|sql|react|api|regex|algorithm|excel|formula|essay|story|poem|email|caption|alt text|prompts?|describe|explain|analy[sz]e|summari[sz]e|what is|what's|how (?:do|to|can)|tutorial|steps|tips?|advice|ideas?|editing|edit|software|apps?|resize|compress|convert|format|size|resolution|download|upload|url|link|video|videos|animation|animate|gif|movie|clip|reel)\b|\b(?:can|do|does|are|is)\s+(?:you|beast(?: ai)?)\s+(?:even\s+)?(?:generate|create|make|draw)\s+(?:images?|pictures?|photos?|art)\s*\??\s*$/i;
+        function looksLikeImageRequest(msg) {
+            const t = String(msg || '').replace(/\s+/g, ' ').trim();
+            if (!t || t.length > 400) return false;
+            if (_IMG_BLOCK.test(t)) return false;
+            return _IMG_PATTERNS.some(r => r.test(t));
+        }
+
+        /* ---- blur "creating image" box ---- */
+        function genImageBoxHTML(imgTag) {
+            const overlay = '<div class="gen-img-overlay"><div class="gen-orbs"><i></i><i></i><i></i></div><div class="gen-sheen"></div><div class="gen-label"><b></b><span class="gen-label-text">Creating your image…</span></div></div>';
+            return '<div class="gen-img-box is-loading' + (imgTag ? '' : ' is-placeholder') + '">' + (imgTag || '') + overlay + '</div>';
+        }
+        document.addEventListener('load', (e) => {
+            const t = e.target;
+            if (t && t.tagName === 'IMG' && t.closest) { const box = t.closest('.gen-img-box'); if (box) box.classList.remove('is-loading'); }
+        }, true);
+        document.addEventListener('error', (e) => {
+            const t = e.target;
+            if (t && t.tagName === 'IMG' && t.closest) {
+                const box = t.closest('.gen-img-box');
+                if (box) { box.classList.add('is-error'); const l = box.querySelector('.gen-label-text'); if (l) l.textContent = 'Could not load image'; setTimeout(() => box.classList.remove('is-loading'), 1500); }
+            }
+        }, true);
+        (function watchImages() {
+            const box = document.getElementById('chat-box'); if (!box) return;
+            new MutationObserver(() => {
+                box.querySelectorAll('.gen-img-box.is-loading img').forEach(img => { if (img.complete && img.naturalWidth) img.closest('.gen-img-box').classList.remove('is-loading'); });
+            }).observe(box, { childList: true, subtree: true });
+        })();
+
+        /* ---- image download (no new tab) ---- */
+        document.addEventListener('click', async (e) => {
+            const btn = e.target.closest('.generated-image-download');
+            if (!btn) return;
+            e.preventDefault();
+            if (btn.dataset.busy) return;
+            btn.dataset.busy = '1';
+            const original = btn.innerHTML;
+            btn.textContent = 'Saving...';
+            try {
+                const fig = btn.closest('figure'); const img = fig && fig.querySelector('img');
+                let blob = null, ext = 'png';
+                if (img && img.complete && img.naturalWidth) {
+                    try {
+                        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+                        c.getContext('2d').drawImage(img, 0, 0);
+                        blob = await new Promise(r => c.toBlob(r, 'image/png'));
+                    } catch (_) { blob = null; }
+                }
+                if (!blob) {
+                    const res = await fetch(btn.getAttribute('data-img-url'), { mode: 'cors', cache: 'force-cache' });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    blob = await res.blob();
+                    ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'svg');
+                }
+                const a = document.createElement('a'); const href = URL.createObjectURL(blob);
+                a.href = href; a.download = 'beast-ai-image-' + Date.now() + '.' + ext;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(href), 3000);
+                showToast('Image saved');
+            } catch (err) {
+                console.error('Download failed:', err);
+                showToast('Download failed: ' + (err && err.message ? err.message : 'unknown error'));
+            } finally {
+                btn.innerHTML = original; delete btn.dataset.busy;
+                if (window.lucide) lucide.createIcons();
+            }
+        });
+
+        /* ---- Enter key behaviour ---- */
+        function handleEnter(e) {
+            if (e.key !== 'Enter') return;
+            if (P().enterToSend) { if (!e.shiftKey) { e.preventDefault(); sendMessage(); } }
+            else if (e.ctrlKey || e.metaKey) { e.preventDefault(); sendMessage(); }
+        }
+
+        /* ---- confirm dialog ---- */
+        var _confirmResolve = null;
+        function askConfirm(title, text, okText, danger) {
+            return new Promise((resolve) => {
+                _confirmResolve = resolve;
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-text').textContent = text;
+                const ok = document.getElementById('confirm-ok'); ok.textContent = okText || 'Confirm';
+                ok.className = 'flex-1 py-3 rounded-xl font-semibold text-white transition-transform active:scale-[.98] ' + (danger === false ? 'bg-zinc-900 hover:bg-black dark:bg-white dark:text-black' : 'bg-red-600 hover:bg-red-700');
+                document.getElementById('confirm-modal').classList.remove('hidden');
+                if (window.lucide) lucide.createIcons();
+            });
+        }
+        function resolveConfirm(v) { document.getElementById('confirm-modal').classList.add('hidden'); if (_confirmResolve) { const r = _confirmResolve; _confirmResolve = null; r(v); } }
+
+        /* ---- rename dialog ---- */
+        var _renameId = null;
+        function renameSession(id, e) {
+            if (e) e.stopPropagation();
+            let session; try { session = JSON.parse(localStorage.getItem(id)); } catch (_) { return; }
+            if (!session) return;
+            _renameId = id;
+            const input = document.getElementById('rename-input');
+            input.value = session.title || (session.messages && session.messages[0] && session.messages[0].message) || '';
+            document.getElementById('rename-modal').classList.remove('hidden');
+            if (window.innerWidth < 1024) { document.getElementById('mobile-sidebar').classList.add('-translate-x-full'); document.getElementById('mobile-overlay').classList.add('hidden'); }
+            setTimeout(() => { input.focus(); input.select(); }, 80);
+            if (window.lucide) lucide.createIcons();
+        }
+        function closeRename() { document.getElementById('rename-modal').classList.add('hidden'); _renameId = null; }
+        function confirmRename() {
+            const name = document.getElementById('rename-input').value.trim();
+            if (!name || !_renameId) { closeRename(); return; }
+            try { const s = JSON.parse(localStorage.getItem(_renameId)); s.title = name; localStorage.setItem(_renameId, JSON.stringify(s)); } catch (_) {}
+            closeRename(); loadHistory(); showToast('Chat renamed');
+        }
+
+        /* ---- history with a Pinned section ---- */
+        function historyItemHTML(id, session) {
+            const preview = session.title || (session.messages && session.messages[0] && session.messages[0].message) || 'Manifestation';
+            const isCurrent = id === currentSessionId;
+            const btn = 'p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors rounded-full hover:bg-black/5 dark:hover:bg-white/10';
+            return `<div class="sidebar-btn group p-0 hover:bg-black/5 dark:hover:bg-white/10 transition-colors whitespace-nowrap overflow-hidden ${isCurrent ? 'bg-black/5 dark:bg-white/10' : ''}"><div class="flex items-center flex-1 overflow-hidden h-full w-full" onclick="loadSession('${id}')"><div class="sidebar-icon text-zinc-500 flex-shrink-0"><i data-lucide="${session.pinned ? 'pin' : 'message-square'}" class="w-4 h-4"></i></div><div class="text-sm truncate nav-text text-zinc-900 dark:text-white font-semibold flex-1 text-left ml-1">${escapeHTML(preview)}</div></div><div class="flex items-center flex-shrink-0 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity pr-3 z-10 gap-0.5 nav-text"><button aria-label="Rename chat" title="Rename" onclick="renameSession('${id}', event)" class="${btn}"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button aria-label="${session.pinned ? 'Unpin chat' : 'Pin chat'}" title="${session.pinned ? 'Unpin' : 'Pin'}" onclick="togglePin('${id}', event)" class="${btn}"><i data-lucide="${session.pinned ? 'pin-off' : 'pin'}" class="w-3.5 h-3.5"></i></button><button aria-label="Delete chat" title="Delete" onclick="deleteSession('${id}', event)" class="${btn} hover:!text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></div>`;
+        }
+        function loadHistory() {
+            const keys = Object.keys(localStorage).filter(k => k.startsWith('BeastSession_')).sort().reverse();
+            const el = (i) => document.getElementById(i);
+            const recent = [el('history-list-mobile'), el('history-list-desktop')];
+            const pinned = [el('pinned-list-mobile'), el('pinned-list-desktop')];
+            recent.concat(pinned).forEach(n => { if (n) n.innerHTML = ''; });
+            let pinnedCount = 0;
+            keys.forEach(id => {
+                let session; try { session = JSON.parse(localStorage.getItem(id)); } catch (_) { return; }
+                if (!session) return;
+                const html = historyItemHTML(id, session);
+                const targets = session.pinned ? pinned : recent;
+                if (session.pinned) pinnedCount++;
+                targets.forEach(n => { if (n) n.insertAdjacentHTML('beforeend', html); });
+            });
+            ['pinned-wrap-mobile', 'pinned-wrap-desktop'].forEach(i => { const w = el(i); if (w) w.classList.toggle('hidden', pinnedCount === 0); });
+            if (window.lucide) lucide.createIcons();
+        }
+        function togglePin(id, e) {
+            if (e) e.stopPropagation();
+            try { const s = JSON.parse(localStorage.getItem(id)); s.pinned = !s.pinned; localStorage.setItem(id, JSON.stringify(s)); showToast(s.pinned ? 'Chat pinned' : 'Chat unpinned'); } catch (_) {}
+            loadHistory();
+        }
+        async function deleteSession(id, e) {
+            if (e) e.stopPropagation();
+            if (!(await askConfirm('Delete this chat?', 'This chat will be removed from this device. This cannot be undone.', 'Delete'))) return;
+            localStorage.removeItem(id);
+            if (id === currentSessionId) startNewChat();
+            loadHistory(); showToast('Chat deleted');
+        }
+        async function clearUnpinned() {
+            if (!(await askConfirm('Clear history?', 'All chats except your pinned ones will be removed from this device.', 'Clear'))) return;
+            Object.keys(localStorage).filter(k => k.startsWith('BeastSession_')).forEach(id => {
+                let s = null; try { s = JSON.parse(localStorage.getItem(id)); } catch (_) {}
+                if (!s || !s.pinned) localStorage.removeItem(id);
+            });
+            startNewChat(); loadHistory(); showToast('History cleared');
+        }
+        async function deleteAllChats() {
+            if (!(await askConfirm('Delete ALL chats?', 'Every chat, including pinned ones, will be permanently removed from this device.', 'Delete all'))) return;
+            Object.keys(localStorage).filter(k => k.startsWith('BeastSession_')).forEach(id => localStorage.removeItem(id));
+            startNewChat(); loadHistory(); closeSettings(); showToast('All chats deleted');
+        }
+        function exportChats() {
+            const data = { exported: new Date().toISOString(), chats: {} };
+            Object.keys(localStorage).filter(k => k.startsWith('BeastSession_')).forEach(id => { try { data.chats[id] = JSON.parse(localStorage.getItem(id)); } catch (_) {} });
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); const href = URL.createObjectURL(blob);
+            a.href = href; a.download = 'beast-ai-chats-' + new Date().toISOString().slice(0, 10) + '.json';
+            document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(href), 3000);
+            showToast('Chats exported');
+        }
+
+        /* ---- settings ---- */
+        function openSettings() {
+            const p = P();
+            document.getElementById('settings-name-input').value = userName || '';
+            document.getElementById('set-speed').value = p.speed;
+            document.getElementById('set-video').value = String(p.video);
+            document.getElementById('set-font').value = p.fontSize;
+            document.getElementById('set-instructions').value = p.instructions || '';
+            document.getElementById('set-autoimage').checked = !!p.autoImage;
+            document.getElementById('set-enter').checked = !!p.enterToSend;
+            document.getElementById('set-motion').checked = !!p.reduceMotion;
+            document.getElementById('settings-modal').classList.remove('hidden');
+            if (window.innerWidth < 1024) { document.getElementById('mobile-sidebar').classList.add('-translate-x-full'); document.getElementById('mobile-overlay').classList.add('hidden'); }
+            if (window.lucide) lucide.createIcons();
+        }
+        function closeSettings() { document.getElementById('settings-modal').classList.add('hidden'); }
+        function saveSettings() {
+            const p = P();
+            const name = document.getElementById('settings-name-input').value.trim();
+            if (name) { userName = name.toUpperCase(); localStorage.setItem('beast-username', userName); setGreeting(); }
+            p.speed = document.getElementById('set-speed').value;
+            p.video = document.getElementById('set-video').value;
+            p.fontSize = document.getElementById('set-font').value;
+            p.instructions = document.getElementById('set-instructions').value.trim().slice(0, 500);
+            p.autoImage = document.getElementById('set-autoimage').checked;
+            p.enterToSend = document.getElementById('set-enter').checked;
+            p.reduceMotion = document.getElementById('set-motion').checked;
+            savePrefs(); applyPrefs();
+            try { setSpeed(p.speed); } catch (_) {}
+            videoDuration = String(p.video);
+            closeSettings(); showToast('Settings saved');
+        }
+        async function resetPrefs() {
+            if (!(await askConfirm('Reset settings?', 'Your preferences go back to their defaults. Your chats are not touched.', 'Reset', false))) return;
+            _prefs = Object.assign({}, PREF_DEFAULTS); savePrefs(); applyPrefs(); initBeastExtras(); openSettings(); showToast('Settings reset');
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (!document.getElementById('confirm-modal').classList.contains('hidden')) resolveConfirm(false);
+            else if (!document.getElementById('rename-modal').classList.contains('hidden')) closeRename();
+            else if (!document.getElementById('settings-modal').classList.contains('hidden')) closeSettings();
+        });
+
     </script>
 
     <!-- WebGL -->
