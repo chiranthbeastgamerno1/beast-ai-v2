@@ -84,7 +84,7 @@ APIPASS_VEO_ALLOWED_DURATIONS = {"4", "6", "8"}
 MAGICHOUR_API_KEY = os.environ.get("MAGICHOUR_API_KEY", "").strip()
 MAGICHOUR_BASE_URL = os.environ.get("MAGICHOUR_BASE_URL", "https://api.magichour.ai").strip().rstrip("/")
 VIDEO_PROVIDER = os.environ.get("VIDEO_PROVIDER", "auto").strip().lower()
-if VIDEO_PROVIDER not in {"auto", "magichour", "apipass"}:
+if VIDEO_PROVIDER not in {"auto", "kie", "magichour", "apipass"}:
     VIDEO_PROVIDER = "auto"
 # "default" lets Magic Hour pick for your plan (free plan: ltx-2.5, paid plans: kling-3.0).
 MAGICHOUR_VIDEO_MODEL = os.environ.get("MAGICHOUR_VIDEO_MODEL", "default").strip().lower() or "default"
@@ -93,6 +93,22 @@ MAGICHOUR_FAST_MODEL = os.environ.get("MAGICHOUR_FAST_MODEL", "ltx-2.5").strip()
 MAGICHOUR_RESOLUTION = os.environ.get("MAGICHOUR_RESOLUTION", "").strip().lower()
 # Audio costs extra credits on some models, so it is off unless you turn it on.
 MAGICHOUR_AUDIO = os.environ.get("MAGICHOUR_AUDIO", "false").strip().lower() in {"1", "true", "yes", "on"}
+
+# ---------------------------------------------------------------------------
+# KIE.ai video (https://docs.kie.ai). Key lives ONLY in the KIE_API_KEY env var.
+# Default models are Wan 3.0 (quality) and Wan 3.0 Video Prime (fast).
+# ---------------------------------------------------------------------------
+KIE_API_KEY = os.environ.get("KIE_API_KEY", "").strip()
+KIE_BASE_URL = os.environ.get("KIE_BASE_URL", "https://api.kie.ai/api/v1").strip().rstrip("/")
+KIE_VIDEO_MODEL = os.environ.get("KIE_VIDEO_MODEL", "wan/3-0-video").strip() or "wan/3-0-video"
+KIE_FAST_MODEL = os.environ.get("KIE_FAST_MODEL", "wan/3-0-video-prime").strip() or "wan/3-0-video-prime"
+KIE_RESOLUTION = os.environ.get("KIE_RESOLUTION", "480P").strip().upper()
+if KIE_RESOLUTION not in {"480P", "720P", "1080P"}:
+    KIE_RESOLUTION = "480P"
+KIE_ASPECT_RATIO = os.environ.get("KIE_ASPECT_RATIO", "adaptive").strip() or "adaptive"
+KIE_AUDIO = os.environ.get("KIE_AUDIO", "false").strip().lower() in {"1", "true", "yes", "on"}
+# Order used when VIDEO_PROVIDER=auto. Providers without a key are skipped.
+VIDEO_PROVIDER_ORDER = os.environ.get("VIDEO_PROVIDER_ORDER", "kie,magichour,apipass").strip().lower()
 
 
 def _apipass_http_json(path: str, method: str = "GET", payload: dict[str, Any] | None = None, timeout: int = 25) -> dict[str, Any]:
@@ -361,21 +377,194 @@ def _poll_magichour_video(project_id: str, mode: str = "video"):
         return jsonify({"reply": "Could not check video status. Please try again shortly. ⚠️", "error": True}), 200
 
 
+class KieError(RuntimeError):
+    def __init__(self, code: int, detail: str):
+        super().__init__(f"KIE error {code}: {detail}")
+        self.code = code
+        self.detail = detail
+
+
+def _kie_http_json(path: str, method: str = "GET", payload: dict[str, Any] | None = None, timeout: int = 25) -> dict[str, Any]:
+    """Call KIE.ai with the server-side Bearer token. KIE reports errors as HTTP 200 + a `code` field."""
+    if not KIE_API_KEY:
+        raise RuntimeError("KIE_API_KEY is missing from this deployment's environment variables. 🔑")
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {
+        "Authorization": f"Bearer {KIE_API_KEY}",
+        "Accept": "application/json",
+        "User-Agent": USER_AGENT,
+    }
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(KIE_BASE_URL + "/" + path.lstrip("/"), data=body, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            raw = response.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        raise KieError(exc.code, exc.read().decode("utf-8", errors="replace")[:600]) from exc
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError("KIE returned a non-JSON response.") from exc
+    if not isinstance(parsed, dict):
+        raise ValueError("KIE returned an unexpected response format.")
+    code = parsed.get("code")
+    if code not in (None, 200, "200"):
+        try:
+            numeric = int(code)
+        except (TypeError, ValueError):
+            numeric = 0
+        raise KieError(numeric, str(parsed.get("msg") or parsed.get("message") or "request rejected")[:600])
+    return parsed
+
+
+def _start_kie_video(prompt: str, mode: str, selected_duration: str | None = None):
+    """Create a KIE Wan 3.0 text-to-video task. Returns (flask_response, None) or (None, reason)."""
+    clean_prompt = prompt.strip()[:4000]
+    if not clean_prompt:
+        return None, "empty prompt"
+    if not KIE_API_KEY:
+        return None, "no key"
+    if mode == "video-fast":
+        model, duration = KIE_FAST_MODEL, 4
+    else:
+        model = KIE_VIDEO_MODEL
+        duration = int(selected_duration) if str(selected_duration) in {"4", "6", "8"} else 8
+    if not re.fullmatch(r"[A-Za-z0-9._/\-]{3,80}", model):
+        return None, "bad model name"
+    payload = {
+        "model": model,
+        "input": {
+            "prompt": clean_prompt,
+            "resolution": KIE_RESOLUTION,
+            "aspect_ratio": KIE_ASPECT_RATIO,
+            "duration": duration,
+            "audio": KIE_AUDIO,
+        },
+    }
+    try:
+        submitted = _kie_http_json("jobs/createTask", method="POST", payload=payload, timeout=30)
+        data = submitted.get("data") if isinstance(submitted.get("data"), dict) else {}
+        task_id = data.get("taskId")
+        if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,180}", task_id):
+            raise RuntimeError("KIE did not return a task ID.")
+        return (jsonify({
+            "media_pending": True,
+            "request_id": task_id,
+            "provider": "KIE",
+            "mode": mode,
+            "media_type": "video",
+            "reply": "Generating video… 🎬",
+        }), 202), None
+    except KieError as exc:
+        app.logger.error("KIE submit failed: %s", exc)
+        if exc.code == 401:
+            return None, "key rejected"
+        if exc.code == 402 or "credit" in exc.detail.lower() or "insufficient" in exc.detail.lower():
+            return None, "out of credits"
+        if exc.code == 429:
+            return None, "rate limited"
+        return None, f"code {exc.code}"
+    except Exception as exc:
+        app.logger.exception("KIE submit failed")
+        return None, str(exc)[:120]
+
+
+def _poll_kie_video(task_id: str, mode: str = "video"):
+    """Check a KIE task and return the MP4 URL once its state is `success`."""
+    if not KIE_API_KEY:
+        return jsonify({"reply": "Video generation is currently unavailable. Please try again later. ⚠️", "error": True}), 200
+    if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,180}", task_id):
+        return jsonify({"reply": "Could not check video status. Please start a new video. ⚠️", "error": True}), 400
+    pending = {
+        "media_pending": True,
+        "request_id": task_id,
+        "provider": "KIE",
+        "mode": mode if mode in {"video", "video-fast"} else "video",
+        "media_type": "video",
+        "reply": "Generating video… 🎬",
+    }
+    try:
+        response_data = _kie_http_json(f"jobs/recordInfo?taskId={urllib.parse.quote(task_id, safe='')}", method="GET", timeout=25)
+        data = response_data.get("data") if isinstance(response_data.get("data"), dict) else {}
+        state = str(data.get("state") or "").strip().lower()
+        if state == "success":
+            result_obj = data.get("resultJson")
+            if isinstance(result_obj, str):
+                try:
+                    result_obj = json.loads(result_obj)
+                except json.JSONDecodeError:
+                    result_obj = {"url": result_obj} if result_obj.startswith(("https://", "http://")) else {}
+            urls = []
+            candidates = result_obj.get("resultUrls") if isinstance(result_obj, dict) else None
+            for item in (candidates if isinstance(candidates, list) else [candidates]):
+                found = _find_media_url(item)
+                if found:
+                    urls.append(found)
+            if not urls:
+                found = _find_media_url(result_obj)
+                if found:
+                    urls.append(found)
+            video_url = next((u for u in urls if ".mp4" in u.lower().split("?")[0]), urls[0] if urls else None)
+            if not video_url or not video_url.startswith("https://"):
+                return jsonify({"reply": "The video is ready, but its download link was not returned. Please try again. ⚠️", "error": True}), 200
+            return _media_response("video", video_url, "Beast AI", "Video generated successfully. 🎬 Download it soon, the link expires.")
+        if state in {"fail", "failed", "error"}:
+            app.logger.error("KIE video failed (task_id=%s): %s", task_id, data.get("failMsg") or data.get("failCode") or "unknown error")
+            return jsonify({"reply": "Video generation failed. Please try again. ⚠️", "error": True}), 200
+        pending["queue_status"] = state or "processing"
+        return jsonify(pending), 200
+    except KieError as exc:
+        app.logger.error("KIE status failed: %s", exc)
+        if exc.code == 429:
+            return jsonify(pending), 200  # rate limited: keep polling
+        return jsonify({"reply": "Could not check video status. Please try again shortly. ⚠️", "error": True}), 200
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return jsonify(pending), 200
+    except Exception:
+        app.logger.exception("KIE status check failed")
+        return jsonify({"reply": "Could not check video status. Please try again shortly. ⚠️", "error": True}), 200
+
+
+def _video_chain() -> list[str]:
+    """Which providers to try, in order."""
+    if VIDEO_PROVIDER != "auto":
+        return [VIDEO_PROVIDER]
+    configured = {"kie": bool(KIE_API_KEY), "magichour": bool(MAGICHOUR_API_KEY), "apipass": bool(APIPASS_API_KEY)}
+    order = [p.strip() for p in VIDEO_PROVIDER_ORDER.split(",") if p.strip() in configured]
+    for p in ("kie", "magichour", "apipass"):
+        if p not in order:
+            order.append(p)
+    return [p for p in order if configured[p]]
+
+
 def _start_video(prompt: str, mode: str, selected_duration: str | None = None):
-    """Route video requests: Magic Hour first (when configured), API Pass as fallback."""
-    use_magichour = bool(MAGICHOUR_API_KEY) and VIDEO_PROVIDER in {"auto", "magichour"}
-    if use_magichour:
-        response, reason = _start_magichour_video(prompt, mode, selected_duration)
+    """Try each configured video provider in turn; the first one that accepts the job wins."""
+    chain = _video_chain()
+    reasons: list[str] = []
+    for provider in chain:
+        if provider == "apipass":
+            return _start_apipass_video(prompt, mode, selected_duration)
+        if provider == "kie":
+            response, reason = _start_kie_video(prompt, mode, selected_duration)
+        elif provider == "magichour":
+            response, reason = _start_magichour_video(prompt, mode, selected_duration)
+        else:
+            continue
         if response is not None:
             return response
-        can_fallback = VIDEO_PROVIDER == "auto" and bool(APIPASS_API_KEY)
-        if not can_fallback:
-            messages = {
-                "key rejected": "Video generation is unavailable right now (provider key problem). ⚠️",
-                "out of credits": "Video credits are used up for now. Please try again later. ⚠️",
-            }
-            return jsonify({"reply": messages.get(reason or "", "Could not start video generation. Please try again. ⚠️"), "error": True}), 200
-    return _start_apipass_video(prompt, mode, selected_duration)
+        reasons.append(reason or "")
+    messages = {
+        "key rejected": "Video generation is unavailable right now (provider key problem). ⚠️",
+        "out of credits": "Video credits are used up for now. Please try again later. ⚠️",
+        "rate limited": "Video generation is busy right now. Please try again in a minute. ⚠️",
+    }
+    for r in reasons:
+        if r in messages:
+            return jsonify({"reply": messages[r], "error": True}), 200
+    if not chain:
+        return _start_apipass_video(prompt, mode, selected_duration)
+    return jsonify({"reply": "Could not start video generation. Please try again. ⚠️", "error": True}), 200
 
 
 USER_AGENT = (
@@ -923,7 +1112,9 @@ def health_check():
         "target": APP_TARGET,
         "genai_installed": GENAI_AVAILABLE,
         "gemini_keys_configured": len(keys),
+        "kie_configured": bool(KIE_API_KEY),
         "magichour_configured": bool(MAGICHOUR_API_KEY),
+        "video_chain": _video_chain(),
         "video_provider": VIDEO_PROVIDER,
         "models": {
             "gemini": GEMINI_MODEL,
@@ -967,6 +1158,8 @@ def media_status():
     mode = body.get("mode", "image")
     request_id = body.get("request_id", "")
     provider = str(body.get("provider", "")).strip().lower()
+    if provider == "kie":
+        return _poll_kie_video(request_id, mode)
     if provider == "magichour":
         return _poll_magichour_video(request_id, mode)
     if provider in {"apipass", "api pass"}:
