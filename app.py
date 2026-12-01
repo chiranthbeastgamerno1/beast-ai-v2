@@ -801,6 +801,40 @@ def media_status():
     return jsonify({"reply": "Unknown media provider. Start a new generation with the current Beast AI version. ⚠️", "error": True}), 400
 
 
+# ---------------------------------------------------------------------------
+# Natural-language image intent: "draw a dragon", "make a logo for my cafe", ...
+# ---------------------------------------------------------------------------
+_IMG_NOUN = (r"(?:images?|pictures?|photos?|photographs?|pics?|illustrations?|artworks?|wallpapers?|logos?|posters?|"
+             r"portraits?|paintings?|drawings?|sketch(?:es)?|renders?|avatars?|icons?|thumbnails?|banners?|cartoons?|"
+             r"anime|digital art|concept art|fan art)")
+_IMG_VERB = (r"(?:generate|create|make|draw|paint|design|render|produce|imagine|sketch|illustrate|show me|give me|"
+             r"get me|build me|craft)")
+_IMAGE_REQUEST_PATTERNS = [
+    re.compile(rf"\b{_IMG_VERB}\b[^.?!\n]{{0,60}}?\b{_IMG_NOUN}\b", re.I),
+    re.compile(rf"^\s*(?:an?\s+|the\s+)?{_IMG_NOUN}\s+of\b", re.I),
+    re.compile(r"^\s*(?:please\s+)?(?:draw|paint|sketch|illustrate)\s+(?:me\s+)?(?:an?|the|my|some)\b", re.I),
+]
+_IMAGE_BLOCKERS = re.compile(
+    r"\b(?:code|coding|script|program|function|python|javascript|java|html|css|sql|react|api|regex|algorithm|excel|"
+    r"formula|essay|story|poem|email|caption|alt text|prompts?|describe|explain|analy[sz]e|summari[sz]e|what is|what's|"
+    r"how (?:do|to|can)|tutorial|steps|tips?|advice|ideas?|editing|edit|software|apps?|resize|compress|convert|format|"
+    r"size|resolution|download|upload|url|link|video|videos|animation|animate|gif|movie|clip|reel)\b"
+    r"|\b(?:can|do|does|are|is)\s+(?:you|beast(?: ai)?)\s+(?:even\s+)?(?:generate|create|make|draw)\s+"
+    r"(?:images?|pictures?|photos?|art)\s*\??\s*$",
+    re.I,
+)
+
+
+def _is_image_request(message: str) -> bool:
+    """True when a normal chat message is clearly asking Beast to create a picture."""
+    text = re.sub(r"\s+", " ", message or "").strip()
+    if not text or len(text) > 400:
+        return False
+    if _IMAGE_BLOCKERS.search(text):
+        return False
+    return any(p.search(text) for p in _IMAGE_REQUEST_PATTERNS)
+
+
 @app.route("/api/chat", methods=["POST"])
 def chat():
     started = time.time()
@@ -833,6 +867,11 @@ def chat():
         if mode == "chat" and not uploaded_files and message and _is_creator_question(message):
             return jsonify({"reply": CREATOR_REPLY, "provider": "Beast AI"}), 200
 
+        # Auto-create images when the user simply asks for one in normal chat.
+        auto_image = (request.form.get("auto_image") if request.form else None) or body.get("auto_image", "1")
+        if mode == "chat" and not uploaded_files and message and str(auto_image) != "0" and _is_image_request(message):
+            mode = "image"
+
         if mode == "image":
             if not message:
                 return jsonify({"reply": "Describe the image you want to generate. 🎨"}), 200
@@ -855,6 +894,9 @@ def chat():
             f"Current local time: {live_time}.\n"
             "Use Markdown for structure when it helps. Do not claim you generated media unless the API confirms it."
         )
+        custom_instructions = (request.form.get("custom_instructions") if request.form else None) or body.get("custom_instructions", "")
+        if isinstance(custom_instructions, str) and custom_instructions.strip():
+            system_prompt += "\nUser's custom instructions (follow them unless unsafe or against the rules above): " + custom_instructions.strip()[:600] + "\n"
         errors: list[str] = []
         final_text: str | None = None
         used_provider = ""
